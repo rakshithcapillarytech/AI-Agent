@@ -1,0 +1,60 @@
+{
+ "status": "merged",
+ "detail": "",
+ "branch": "docs-sync/20261130-065942-values",
+ "applied": [
+  {
+   "slug": "web-sdk-getting-started",
+   "values": [
+    "1.10.6 -> 1.10.7"
+   ],
+   "facts": [
+    "web-sdk-version"
+   ]
+  }
+ ],
+ "text_applied": [],
+ "needs_person": {},
+ "edits": [
+  {
+   "path": "evals/deep/web-direct.yaml",
+   "replacements": 3
+  },
+  {
+   "path": "knowledge_base/web/direct.md",
+   "replacements": 2
+  },
+  {
+   "path": "knowledge_base/web/firebase.md",
+   "replacements": 3
+  },
+  {
+   "path": "knowledge_base/anchors.yaml",
+   "replacements": 1
+  }
+ ],
+ "gate": [
+  {
+   "name": "tests",
+   "ok": true,
+   "detail": "........................................................................ [ 28%]\n........................................................................ [ 57%]\n........................................................................ [ 85%]\n....................................                                     [100%]\n252 passed in 32.36s"
+  },
+  {
+   "name": "guide template (kb lint)",
+   "ok": true,
+   "detail": "ok    react-native/direct.md\nok    react-native/firebase.md\nok    web/direct.md\nok    web/firebase.md\n\n10/10 files pass"
+  },
+  {
+   "name": "knowledge-base audit",
+   "ok": true,
+   "detail": "ok    prerequisite rules and checklists: 0 error(s), 0 warning(s)\nok    evals answerable from their kit: 0 error(s), 0 warning(s)\nok    kits (43 combinations built): 0 error(s), 0 warning(s)\n      largest kits: android/firebase+ios/direct+react-native/firebase+flutter/direct+web/firebase ~86k tokens; android/firebase+ios/firebase ~42k tokens; react-native/direct+flutter/direct ~40k tokens; react-native/firebase all-modules ~27k tokens\n\n0 error(s), 0 warning(s)"
+  },
+  {
+   "name": "key facts",
+   "ok": true,
+   "detail": "0 of 48 key facts failing"
+  }
+ ],
+ "merged": true,
+ "created_at": "20261130-065942"
+}
