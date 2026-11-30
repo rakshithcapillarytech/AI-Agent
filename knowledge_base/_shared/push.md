@@ -7,7 +7,7 @@ review_status: draft
 ---
 # Push notifications on mobile (Android, iOS, React Native, Flutter)
 
-Applies when the client wants **push** in an Android, iOS, React Native or Flutter app. It explains the server side that the platform files don't, and what to check when a push doesn't arrive. The in-app setup is in the platform file's **Push** section. Push goes through **Firebase Cloud Messaging (FCM)**.
+Applies when the client wants **push** in an Android, iOS, React Native or Flutter app. It explains the server side that the platform files don't, and what to check when a push doesn't arrive. Push goes through **Firebase Cloud Messaging (FCM)**.
 
 ## How a push reaches a device
 1. The app, which carries the client's own Firebase config (`google-services.json` / `GoogleService-Info.plist`), gets an **FCM token** from Firebase.

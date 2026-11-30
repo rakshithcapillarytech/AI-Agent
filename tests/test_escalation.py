@@ -82,7 +82,7 @@ def events(response) -> list[dict]:
 
 PROFILE = {
     "company": "Demo Retail", "platforms": [{"platform": "android", "config_mode": "direct"}],
-    "modules": ["core"], "environment": "uat", "region": "IN", "customer_id_type": "mobile",
+    "modules": ["core"], "environment": "uat", "region": "IN_APAC", "customer_id_type": "mobile",
     "contacts": [], "go_live_date": None,
 }
 

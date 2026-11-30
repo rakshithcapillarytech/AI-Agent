@@ -366,21 +366,6 @@
         want: "yes"
   source: react-native/firebase.md › Modules › Inbox (Gap); Steps › 3
 
-- id: rn-firebase-inapp-react-native-ui
-  profile: react-native/firebase
-  category: inapp
-  question: >-
-    We'd rather render in-app messages in our own React Native modal than Hydra's native one. What do we turn
-    on, which listener, and how do we report clicks and dismissals? Is it in Capillary's public docs?
-  expect:
-    contains: ["enable_in_app_messaging_in_react_native", "addHydraInAppMessageListener", "reportMessageClicked"]
-    judge:
-      - q: "Does the answer say to return true from the listener if the app handles the message and false to let the SDK show it?"
-        want: "yes"
-      - q: "Does the answer say these pieces come only from the runbook / aren't in the public docs, or suggest confirming with Capillary?"
-        want: "yes"
-  source: react-native/firebase.md › Modules › In-App (Gap)
-
 - id: rn-firebase-visitor-flow
   profile: react-native/firebase
   category: visitor
@@ -552,17 +537,3 @@
         want: "yes"
   source: react-native/firebase.md › Modules › Gamification (Field mapping; Gap)
 
-- id: rn-firebase-inapp-public-page-scope
-  profile: react-native/firebase
-  category: inapp
-  question: >-
-    What does Capillary's public React Native in-app messaging page actually tell us to do for iOS and
-    Android? Does it document a listener or API for handling the message in our own JavaScript code?
-  expect:
-    contains: ["enable_in_app_messaging", "hydra_in_app_placeholder"]
-    judge:
-      - q: "Does the answer say the public page has two steps: add the hydra_in_app_placeholder image (PNG recommended) in capillary/icons and set enable_in_app_messaging to true?"
-        want: "yes"
-      - q: "Does the answer say the public page gives no listener or report API, so addHydraInAppMessageListener and HydraInAppMessaging come only from the runbook (ask Capillary)?"
-        want: "yes"
-  source: react-native/firebase.md › Modules › In-App (Gap)

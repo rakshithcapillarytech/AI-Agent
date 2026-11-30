@@ -18,7 +18,7 @@ from app.kb.humanguide import (
 
 KB = get_settings().knowledge_base_dir
 PLATFORMS = ["android", "ios", "react-native", "flutter", "web"]
-ALL_MODULES = ["core", "push", "inapp", "inbox_api", "inbox_ui", "visitor", "gamification", "multi_account"]
+ALL_MODULES = ["core", "push", "inbox_api", "inbox_ui", "visitor", "gamification", "multi_account"]
 
 
 def profile(platform="react-native", mode="firebase", modules=("core", "push", "gamification"), **extra):
@@ -28,7 +28,7 @@ def profile(platform="react-native", mode="firebase", modules=("core", "push", "
             "platforms": [{"platform": platform, "config_mode": mode}],
             "modules": list(modules),
             "environment": "uat",
-            "region": "IN",
+            "region": "IN_APAC",
             "customer_id_type": "mobile",
             **extra,
         }
@@ -78,7 +78,7 @@ def test_only_the_chosen_features_are_included():
     chosen = build_steps_markdown(profile("react-native", "direct", ["core", "gamification"]), KB, full=True)
     assert "#### Gamification" in chosen and "#### Push" not in chosen
     inbox = build_steps_markdown(profile("android", "firebase", ["core", "inbox_ui"]), KB, full=True)
-    assert "#### Inbox" in inbox and "#### In-App" not in inbox
+    assert "#### Inbox" in inbox
 
 
 def test_corrections_and_gaps_are_kept():
@@ -252,7 +252,7 @@ def test_two_apps_get_their_own_steps_and_versions():
             "platforms": [{"platform": "android", "config_mode": "direct"}, {"platform": "ios", "config_mode": "direct"}],
             "modules": ["core"],
             "environment": "uat",
-            "region": "IN",
+            "region": "IN_APAC",
             "customer_id_type": "mobile",
         }
     )

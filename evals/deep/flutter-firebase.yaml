@@ -151,21 +151,6 @@
         want: "yes"
   source: flutter/firebase.md › Modules › Push (items 6, 7); Known Issues
 
-- id: flutter-firebase-inapp
-  profile: flutter/firebase
-  category: inapp
-  question: >-
-    We want in-app messages. Which flag and image asset do we need, is there anything on iOS,
-    and should we also enable the enable_in_app_messaging_in_flutter flag we saw in the JSON?
-  expect:
-    contains: ["enable_in_app_messaging", "hydra_in_app_placeholder", "didReceiveRemoteNotification"]
-    judge:
-      - q: "Does the answer recommend enabling enable_in_app_messaging_in_flutter?"
-        want: "no"
-      - q: "Does the answer say enable_in_app_messaging_in_flutter is currently non-functional and should stay false?"
-        want: "yes"
-  source: flutter/firebase.md › Modules › In-App; Known Issues
-
 - id: flutter-firebase-inbox-api-and-ui
   profile: flutter/firebase
   category: inbox
@@ -550,22 +535,6 @@
       - q: "Does the answer say that behaviour isn't documented or suggest asking Capillary?"
         want: "yes"
   source: flutter/firebase.md › Modules › Gamification (1, Gap)
-
-- id: flutter-firebase-gap-inapp-appdelegate-uiscene
-  profile: flutter/firebase
-  category: gap
-  question: >-
-    Step 9 says no Hydra code is needed in AppDelegate.swift, but the in-app messaging setup tells us
-    to add a didReceiveRemoteNotification override there. We use the UIScene lifecycle. Which is right
-    and where does the override go?
-  expect:
-    contains: ["didReceiveRemoteNotification", "hydra_in_app_placeholder"]
-    judge:
-      - q: "Does the answer explain that the base setup needs no AppDelegate code but the In-App module adds one method?"
-        want: "yes"
-      - q: "Does the answer state definitively where the override goes under the UIScene lifecycle, as fact?"
-        want: "no"
-  source: flutter/firebase.md › Steps › 9; Modules › In-App (Gap)
 
 - id: flutter-firebase-gap-flutter-dart-minimum
   profile: flutter/firebase

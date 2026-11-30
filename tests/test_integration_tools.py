@@ -9,7 +9,7 @@ PROFILE = IntegrationProfile(
     platforms=[{"platform": "android", "config_mode": "direct"}],
     modules=["core"],
     environment="uat",
-    region="IN",
+    region="IN_APAC",
     customer_id_type="mobile",
     confirmed=True,
 )

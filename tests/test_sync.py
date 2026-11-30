@@ -342,7 +342,8 @@ def test_the_committed_snapshot_backs_the_guides():
     cfg = load_config(REAL_KB)
     store = SnapshotStore(REAL_KB, cfg.source, cfg.base_url)
     manifest = store.load()
-    assert len(manifest.pages) >= 59 and manifest.synced_at
+    assert len(manifest.pages) >= 55 and manifest.synced_at  # 59 minus the four in-app pages we deliberately skip
+    assert not [s for s in manifest.pages if "in-app" in s]
     mapped = {s for slugs in cfg.guides.values() for s in slugs}
     assert not mapped - set(manifest.pages), f"sources.yaml names pages that aren't mirrored: {sorted(mapped - set(manifest.pages))}"
     for guide in cfg.guides:
@@ -380,7 +381,7 @@ def profile(platform="android", mode="direct"):
             "platforms": [{"platform": platform, "config_mode": mode}],
             "modules": ["core"],
             "environment": "uat",
-            "region": "IN",
+            "region": "IN_APAC",
             "customer_id_type": "mobile",
         }
     )
@@ -505,3 +506,14 @@ def test_ai_drafts_are_suggestions_only_and_skipped_when_nothing_changed(small_k
     text = path.read_text()
     assert path.name == "DRAFT.md" and "AI draft, unreviewed" in text and "installing-sdk" in text and "change to `2.0.0`" in text
     assert (small_kb / "android" / "direct.md").read_text() == guide_before  # drafts never edit a guide
+
+
+def test_pages_we_deliberately_do_not_use_are_never_mirrored_and_leave_an_old_snapshot(store):
+    keep_all = config()
+    run_sync(keep_all, store, FakeSite(PAGES))
+    assert "in-app-messaging" in store.load().pages and store.read_page("in-app-messaging")
+    skipping = config(follow={"slug_patterns": ["in-app"], "skip_patterns": ["in-app"], "max_extra_pages": 3})
+    site = FakeSite({**PAGES, "sdks": page("SDKs", "See [in-app](/docs/in-app-messaging).")})
+    result = run_sync(skipping, store, site)
+    assert "in-app-messaging" not in store.load().pages and store.read_page("in-app-messaging") is None
+    assert result.followed == [] and "in-app-messaging" not in result.removed and result.failed == {}  # gone quietly, not "removed online"

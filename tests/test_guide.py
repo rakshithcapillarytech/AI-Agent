@@ -17,7 +17,7 @@ def _profile(**overrides) -> IntegrationProfile:
             "platforms": [{"platform": "flutter", "config_mode": "firebase"}],
             "modules": ["core", "push", "gamification"],
             "environment": "uat",
-            "region": "IN",
+            "region": "IN_APAC",
             "customer_id_type": "mobile",
             **overrides,
         }

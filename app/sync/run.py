@@ -9,8 +9,12 @@ from app.sync.models import PageRecord, SyncConfig, SyncResult
 from app.sync.store import SnapshotStore, sha256
 
 
+def _skipped(slug: str, config: SyncConfig) -> bool:
+    return any(re.search(p, slug) for p in config.follow.skip_patterns)
+
+
 def _wanted_by_link(slug: str, config: SyncConfig) -> bool:
-    return any(re.search(p, slug) for p in config.follow.slug_patterns)
+    return not _skipped(slug, config) and any(re.search(p, slug) for p in config.follow.slug_patterns)
 
 
 def run_sync(config: SyncConfig, store: SnapshotStore, fetcher: Fetcher, now: datetime | None = None) -> SyncResult:
@@ -39,6 +43,7 @@ def run_sync(config: SyncConfig, store: SnapshotStore, fetcher: Fetcher, now: da
 
     store.write_text("index.txt", "\n".join(branch_lines(index.text, config.root_title)) + "\n")  # what the site's index listed
     in_index = all_slugs(index.text)
+    entries = [e for e in entries if not _skipped(e.slug, config)]
     queue: list[tuple[str, str, str | None, str]] = [(e.slug, e.title, e.parent, "index") for e in entries]
     seen: set[str] = set()
     mirrored: set[str] = set()  # fetched successfully this run
@@ -99,6 +104,10 @@ def run_sync(config: SyncConfig, store: SnapshotStore, fetcher: Fetcher, now: da
                 queue.append((linked, linked, slug, f"link:{slug}"))
                 result.followed.append(linked)
 
+    for slug in [s for s in manifest.pages if _skipped(s, config)]:  # pages we stopped using leave the snapshot altogether
+        del manifest.pages[slug]
+        store.page_path(slug).unlink(missing_ok=True)
+        (store.reviewed_dir / f"{slug}.md").unlink(missing_ok=True)
     for slug, record in manifest.pages.items():
         if slug not in mirrored and slug not in result.failed and not record.removed:
             record.removed = True

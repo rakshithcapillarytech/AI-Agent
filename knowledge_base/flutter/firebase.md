@@ -3,9 +3,9 @@ platform: flutter
 config_mode: firebase
 sdk_package: capillary_hydra
 sdk_version: null            # the public docs install the latest release (`flutter pub add`); no version is pinned
-modules_covered: [core, push, inapp, inbox_api, inbox_ui, visitor, gamification, multi_account]
+modules_covered: [core, push, inbox_api, inbox_ui, visitor, gamification, multi_account]
 modules_missing: []
-sources: ["Flutter-Hydra-Integration-Guide pp.1–24", "Integration document _ Experience+ pp.52–59 (Gamification Flutter Integration Guide)", "Capillary developer docs (docs.capillarytech.com): flutter-sdk, flutter-sdk-getting-started, flutter-sdk-install, flutter-sdk-advanced-setup, flutter-setup-overview, flutter-sdk-push-notifications, flutter-sdk-in-app-messaging, configuring-notification-center, flutter-sdk-api-reference (updated 2026-11-12); gamification-flutter (updated 2026-11-23)"]
+sources: ["Flutter-Hydra-Integration-Guide pp.1–24", "Integration document _ Experience+ pp.52–59 (Gamification Flutter Integration Guide)", "Capillary developer docs (docs.capillarytech.com): flutter-sdk, flutter-sdk-getting-started, flutter-sdk-install, flutter-sdk-advanced-setup, flutter-setup-overview, flutter-sdk-push-notifications, configuring-notification-center, flutter-sdk-api-reference (updated 2026-11-12); gamification-flutter (updated 2026-11-23)"]
 owner: TBD
 last_verified: null
 review_status: draft   # drafted from the source docs; not yet SME-verified
@@ -17,7 +17,7 @@ The SDK reads its account values from **Firebase Remote Config** under default k
 
 | Module | Status |
 |---|---|
-| Core, Push, In-App, Inbox API, Inbox UI, Visitor, Gamification | Documented |
+| Core, Push, Inbox API, Inbox UI, Visitor, Gamification | Documented |
 | Multi-account | Documented (prefixed Remote Config keys, or values you fetch yourself) |
 
 ## Requirements
@@ -90,13 +90,11 @@ Create a `capillary` folder at the Flutter project root, with `hydra-config.json
 ```json file=capillary/hydra-config.json
 {
   "console_log_level": 4,
-  "enable_in_app_messaging": false,
   "enable_inbox_api": false,
   "enable_inbox_ui": false,
   "use_default_inbox_ui_config": true,
   "max_notification_count": 200,
   "hydra_notification_color": "#FF03DAC5",
-  "enable_in_app_messaging_in_flutter": false,
   "enable_ssl_pinning": true
 }
 ```
@@ -104,8 +102,6 @@ Create a `capillary` folder at the Flutter project root, with `hydra-config.json
 | Key | Type | Default | Platform | Meaning |
 |---|---|---|---|---|
 | `console_log_level` | number | `4` | Android & iOS | Console log level 0–5 (0=off, 1=error, 2=warn, 3=info, 4=debug, 5=verbose) |
-| `enable_in_app_messaging` | boolean | `false` | Android & iOS | In-app messaging (needs the in-app placeholder image) |
-| `enable_in_app_messaging_in_flutter` | boolean | `false` | Android only | **Currently non-functional. Don't enable in production.** |
 | `enable_inbox_api` | boolean | `false` | Android & iOS | Inbox API |
 | `enable_inbox_ui` | boolean | `false` | Android & iOS | Built-in notification center |
 | `use_default_inbox_ui_config` | boolean | `true` | iOS only | SDK's default notification center layout |
@@ -116,7 +112,7 @@ Create a `capillary` folder at the Flutter project root, with `hydra-config.json
 The **remote** log level (same 0–5 scale) is set separately with `hydra_remote_log_level` in Remote Config (step 1).
 
 ### 4. Declare the config folder as assets
-Add `capillary/icons/` once you add icon images (Modules → Push, In-App, Inbox UI).
+Add `capillary/icons/` once you add icon images (Modules → Push, Inbox UI).
 
 ```yaml file=pubspec.yaml
 flutter:
@@ -174,7 +170,7 @@ In the `ios` folder:
 pod install
 ```
 
-### 9. iOS: add `GoogleService-Info.plist` (no Hydra code needed in AppDelegate for the base setup; the In-App module adds one method, see Modules › In-App)
+### 9. iOS: add `GoogleService-Info.plist` (no Hydra code needed in AppDelegate)
 Add `GoogleService-Info.plist` (step 1) to the iOS project using Xcode.
 
 Both the app-delegate lifecycle and the UIScene lifecycle (`FlutterSceneDelegate` with `FlutterImplicitEngineDelegate`) are supported. **You don't need any Hydra code in `AppDelegate.swift`** for either: once registered, the plugin starts the Hydra SDK itself, reading the default Remote Config keys (step 1). Custom key names: Modules → Multi-account.
@@ -392,27 +388,6 @@ FirebaseMessaging.instance.onTokenRefresh.listen(
 ```
 
 **8. Preferences and callbacks.** `HydraCore.updatePushPreferences` (step 15) controls promotional / transactional push. Callbacks `onHydraNotification*` and `onNonHydraNotification*` on your handler (API Reference); unsubscribe with `removeEventHandler` / `removeAllEventHandlers`.
-
-### In-App
-1. Set `enable_in_app_messaging` to `true` in `hydra-config.json`.
-2. Add `hydra_in_app_placeholder` (png, jpg or jpeg) to `capillary/icons`.
-3. **iOS:** at the top of `AppDelegate.swift` add:
-
-   ```swift file=ios/Runner/AppDelegate.swift
-   import capillary_hydra_ios
-   ```
-
-   and add this function:
-
-   ```swift file=ios/Runner/AppDelegate.swift
-   override func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
-       HydraNativeAPI.shared.application(application, didReceiveRemoteNotification: userInfo, fetchCompletionHandler: completionHandler)
-   }
-   ```
-
-In-app clicks (CTA tapped on an in-app message) arrive in `onHydraNotificationClicked`. Keep `enable_in_app_messaging_in_flutter` `false` (non-functional).
-
-> ⚠️ Gap: the public In-App page (flutter-sdk-in-app-messaging) gives only the steps above. It has no Android-specific steps, and it doesn't say where the `application(_:didReceiveRemoteNotification:fetchCompletionHandler:)` override goes under the UIScene lifecycle (step 9 says no `AppDelegate` code is needed for the base setup, but this module adds one method). Ask a Capillary engineer.
 
 ### Inbox
 **Inbox API** (build your own notification list). The SDK stores received notifications in a local database, capped by `max_notification_count`, so the inbox depends on Modules → Push.
@@ -809,14 +784,13 @@ class ExampleApplication : HydraApplication() {
 | Widget keeps empty space after a campaign closes | `onHeightChanged` handler ignores `0` | Collapse on `0` (`height >= 0`) |
 | `setGamificationSuppressed` / `isGamificationSuppressed` / `setThemeMode` throw | SDK not initialised yet | Call after `onHydraSdkInitializationResult(success: true)` |
 | User not linked in CRM | `customerId` doesn't match the Account Linking Identifier | Use the configured identifier |
-| In-app inside Flutter doesn't work | `enable_in_app_messaging_in_flutter` is non-functional | Keep it `false` |
 | SDK log shows `Client Credentials Generation Failed` / `source not found` (400) | Android: the App Signature registered at Capillary doesn't match the build's SHA256 | Compare them and ask Capillary to update it (`_shared/push.md`) |
 | Push never arrives although sign-in works | App's Firebase project differs from the one registered at Capillary, or the push gateway isn't set up | `_shared/push.md` › Common problems |
 
 ## API Reference
 **Remote Config keys:** `hydra_account_id`, `hydra_base_url`, `hydra_ssl_public_key`, `hydra_remote_log_level`, `hydra_org_id`, `hydra_gamification_key`, `hydra_gamification_region`, `hydra_gamification_base_url`; multi-account uses a prefix (e.g. `ind_hydra_account_id`).
 
-**`hydra-config.json` keys:** step 3. **Icons in `capillary/icons/`:** `hydra_notification_small_icon`, `hydra_in_app_placeholder`, `hydra_inbox_ui_placeholder` (png, jpg or jpeg).
+**`hydra-config.json` keys:** step 3. **Icons in `capillary/icons/`:** `hydra_notification_small_icon`, `hydra_inbox_ui_placeholder` (png, jpg or jpeg).
 
 **Dart APIs** (all static; `package:capillary_hydra/hydra.dart`; models from `package:capillary_hydra_platform_interface/capillary_hydra_platform_interface.dart`)
 
@@ -857,7 +831,7 @@ class ExampleApplication : HydraApplication() {
 |---|---|
 | `onTokenAvailable({required String token})` | New FCM token |
 | `onHydraNotificationReceived({required HydraNotification notification})` | Hydra notification received |
-| `onHydraNotificationClicked({HydraNotificationCTA? cta, HydraNotification? notification})` | Clicked in system tray, built-in notification center, or CTA on an in-app message |
+| `onHydraNotificationClicked({HydraNotificationCTA? cta, HydraNotification? notification})` | Clicked in system tray or built-in notification center |
 | `onHydraNotificationDismissed({required HydraNotification notification})` | Dismissed in system tray |
 | `onHydraNotificationShown({required HydraNotification notification})` | Shown in system tray |
 | `onNonHydraNotificationReceived({required NonHydraNotification notification})` / `onNonHydraNotificationClicked({NonHydraNotification? notification})` | Same, non-Hydra push |
@@ -900,5 +874,4 @@ class ExampleApplication : HydraApplication() {
 | Android `HydraFirebaseRemoteConfigKeys(...)` (`com.capillary.plugins.hydra.nativeapis.HydraFirebaseRemoteConfigKeys`) | Eight positional strings: account id, base URL, SSL key, remote log level, org id, gamification key, region, base URL |
 | iOS `HydraFirebaseRemoteConfigKeys(keyForAccountId:keyForBaseUrl:keyForSsl:keyForRemoteLogLevel:keyForOrgId:keyForGamificationKey:keyForGamificationRegion:keyForGamificationBaseUrl:)` (`import capillary_hydra_ios`) | First four required |
 | iOS `HydraNativeAPI.shared.initApplicationWithFirebaseRemoteConfig(_:didFinishLaunchingWithOptions:firebaseRemoteConfigKeys:)` | Custom keys; after `GeneratedPluginRegistrant.register(...)`; UIScene: in `didInitializeImplicitFlutterEngine(_:)` with `UIApplication.shared`, `nil` |
-| iOS `HydraNativeAPI.shared.application(_:didReceiveRemoteNotification:fetchCompletionHandler:)` | In-App setup |
 | iOS `HydraRemoteNotificationService` (`import HydraPushNotificationServiceExtension`) | In the extension: `didReceive(_:withContentHandler:)`, `serviceExtensionTimeWillExpire()` |

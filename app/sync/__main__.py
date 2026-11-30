@@ -3,6 +3,8 @@
     uv run python -m app.sync run              fetch the online docs, update the snapshot, write the reviewer's report
     uv run python -m app.sync status           what is fresh, what changed, which facts fail
     uv run python -m app.sync check            check the key facts only (exit 1 if any fail): good for CI
+    uv run python -m app.sync clusters check   Base URLs and region cards against the Confluence page's cluster table
+    uv run python -m app.sync clusters update  refresh that reference from the page (JSON on stdin; see app/sync/clusters.py)
     uv run python -m app.sync report           print the reviewer's report from the current snapshot
     uv run python -m app.sync accept --all     mark pages as reviewed (after updating the guides)
     uv run python -m app.sync accept SLUG...   mark some pages as reviewed
@@ -53,6 +55,8 @@ def main(argv: list[str] | None = None) -> int:
     schedule.add_argument("--minute", type=int, default=0)
     sub.add_parser("uninstall-schedule")
     sub.add_parser("check")
+    clusters_cmd = sub.add_parser("clusters")
+    clusters_cmd.add_argument("action", choices=["check", "update"])
     sub.add_parser("report")
     accept = sub.add_parser("accept")
     accept.add_argument("slugs", nargs="*")
@@ -108,7 +112,22 @@ def main(argv: list[str] | None = None) -> int:
             where = "online page" if r.online is not True else "guides"
             print(f"FAIL {r.anchor.id}: {r.anchor.fact} ({where})")
         print(f"{len(bad)} of {len(check_anchors(kb, store))} key facts failing")
-        return 1 if bad else 0
+        cluster_ok = _print_clusters(kb)
+        return 1 if bad or not cluster_ok else 0
+
+    if args.command == "clusters":
+        if args.action == "check":
+            return 0 if _print_clusters(kb) else 1
+        from app.sync.clusters import parse_update, write_reference
+
+        try:
+            source, rows = parse_update(sys.stdin.read())
+        except (ValueError, KeyError) as error:
+            print(f"couldn't read the cluster table: {error}")
+            return 3
+        written = write_reference(kb, source, rows)
+        print(f"saved {len(written)} clusters to knowledge_base/clusters.yaml (SSL keys kept only as fingerprints)")
+        return 0 if _print_clusters(kb) else 1
 
     if args.command == "report":
         print(build_report(kb))
@@ -178,6 +197,18 @@ def main(argv: list[str] | None = None) -> int:
         print(path or "nothing changed, no draft written")
         return 0
     return 1
+
+
+def _print_clusters(kb: Path) -> bool:
+    from app.sync.clusters import check_clusters
+
+    report = check_clusters(kb)
+    for problem in report.problems:
+        print(f"FAIL cluster: {problem}")
+    for warning in report.warnings:
+        print(f"WARN cluster: {warning}")
+    print(f"{len(report.problems)} problems, {len(report.warnings)} warnings in the {report.checked} cluster endpoints")
+    return report.ok
 
 
 def _watch_command(args, repo: Path) -> int:

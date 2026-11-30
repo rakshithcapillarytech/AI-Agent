@@ -386,22 +386,6 @@
         want: "yes"
   source: react-native/direct.md › Modules › Inbox (Gap); Steps › 3
 
-- id: rn-direct-inapp-react-native-ui
-  profile: react-native/direct
-  category: inapp
-  question: >-
-    We want to render in-app messages with our own React Native modal instead of Hydra's native one. What
-    do we turn on, which listener do we use, and how do we report clicks and dismissals? Is this part of
-    Capillary's public docs?
-  expect:
-    contains: ["enable_in_app_messaging_in_react_native", "addHydraInAppMessageListener", "reportMessageDismissed"]
-    judge:
-      - q: "Does the answer say to return true from the listener if the app handles the message and false to let the SDK show it?"
-        want: "yes"
-      - q: "Does the answer say these pieces come only from the runbook / aren't in the public docs, or suggest confirming with Capillary?"
-        want: "yes"
-  source: react-native/direct.md › Modules › In-App (Gap)
-
 - id: rn-direct-visitor-flow
   profile: react-native/direct
   category: visitor
@@ -547,17 +531,3 @@
         want: "yes"
   source: react-native/direct.md › Modules › Gamification (Field mapping; Gap)
 
-- id: rn-direct-inapp-public-page-scope
-  profile: react-native/direct
-  category: inapp
-  question: >-
-    What does Capillary's public React Native in-app messaging page actually tell us to do for iOS and
-    Android? Does it document a listener or API for handling the message in our own JavaScript code?
-  expect:
-    contains: ["enable_in_app_messaging", "hydra_in_app_placeholder"]
-    judge:
-      - q: "Does the answer say the public page has two steps: add the hydra_in_app_placeholder image (PNG recommended) in capillary/icons and set enable_in_app_messaging to true?"
-        want: "yes"
-      - q: "Does the answer say the public page gives no listener or report API, so addHydraInAppMessageListener and HydraInAppMessaging come only from the runbook (ask Capillary)?"
-        want: "yes"
-  source: react-native/direct.md › Modules › In-App (Gap)

@@ -7,7 +7,7 @@ in discovery, and the agent asks for what's missing.
 """
 
 from app.config import get_settings
-from app.graph.state import IntegrationProfile
+from app.graph.state import REGION_LABELS, IntegrationProfile
 from app.kb.loader import files_for_profile
 from app.rules.prereq_engine import build_checklist, load_rules
 
@@ -35,7 +35,7 @@ def setup_message(profile: IntegrationProfile) -> str:
         f"- Apps: {platforms or 'not given'}",
         f"- Features: {', '.join(profile.modules) or 'not given'}",
         f"- Environment: {profile.environment or 'not given'}",
-        f"- Region: {profile.region or 'not given'}",
+        f"- Region: {REGION_LABELS.get(profile.region or '', 'not given')}",
         f"- Customer ID type: {profile.customer_id_type or 'not given'}",
     ]
     if profile.contacts:

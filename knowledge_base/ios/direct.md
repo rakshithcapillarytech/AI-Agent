@@ -1,11 +1,11 @@
 ---
 platform: ios
 config_mode: direct
-sdk_package: HydraCore   # plus HydraPushNotification, HydraPushNotificationServiceExtension, HydraInAppMessage, HydraInboxCore, HydraInboxUI; public repo https://github.com/Capillary/hydra-ios-sdk-spm (SPM / Xcode / CocoaPods, no credentials)
+sdk_package: HydraCore   # plus HydraPushNotification, HydraPushNotificationServiceExtension, HydraInboxCore, HydraInboxUI; public repo https://github.com/Capillary/hydra-ios-sdk-spm (SPM / Xcode / CocoaPods, no credentials)
 sdk_version: 1.10.6   # minimum SDK version (ios-sdk-getting-started, install-sdk, gamification-ios; every framework is listed at 1.10.6)
-modules_covered: [core, push, inapp, inbox_api, inbox_ui, gamification]
+modules_covered: [core, push, inbox_api, inbox_ui, gamification]
 modules_missing: [visitor, multi_account]
-sources: ["Integration document _ Experience+ pp.88–99 (Hydra iOS SDK Integration Doc, without firebase)", "Capillary developer docs (docs.capillarytech.com): ios-sdk (updated 2026-08-14); ios-sdk-getting-started, install-sdk, rich-push-notifications (updated 2026-11-12); configure-push-notifications, configure-firebase (updated 2026-11-16); gamification-ios (updated 2026-11-23); in-app-messaging_ios (updated 2026-10-20); initialise-ios-sdk, ios-sdk-api-reference, core-features, configure-notification-center_ios, set-up-source-account-ios, configure-gateway-ios (updated 2026-03-04)"]
+sources: ["Integration document _ Experience+ pp.88–99 (Hydra iOS SDK Integration Doc, without firebase)", "Capillary developer docs (docs.capillarytech.com): ios-sdk (updated 2026-08-14); ios-sdk-getting-started, install-sdk, rich-push-notifications (updated 2026-11-12); configure-push-notifications, configure-firebase (updated 2026-11-16); gamification-ios (updated 2026-11-23); initialise-ios-sdk, ios-sdk-api-reference, core-features, configure-notification-center_ios, set-up-source-account-ios, configure-gateway-ios (updated 2026-03-04)"]
 owner: TBD
 last_verified: null
 review_status: draft   # drafted from the source docs; not yet SME-verified
@@ -22,7 +22,6 @@ review_status: draft   # drafted from the source docs; not yet SME-verified
 | Inbox: `HydraInboxCore` API and `HydraInboxUI` Notification Center, App Groups | Documented (Swift); some API examples disagree (Gap inline) |
 | Gamification: auto campaigns, screen reporting, Capillary token, Banner / Embedded / Loyalty views, Game/CMS event payloads | Documented (Swift UIKit, SwiftUI, Objective-C) |
 | Gamification delegate, UI suppression | Not documented for this mode |
-| In-App (`HydraInAppMessage`) | Documented (Swift): setup, layouts, interactions, logout; `environment:` values and campaign setup not documented (Gaps inline) |
 | Visitor, multi-account | Not documented |
 
 ## Requirements
@@ -63,11 +62,10 @@ Frameworks (add the ones for the modules you use):
 | `HydraCore` | Base for all others: network, persistence, logging, event reporting. Bundles HydraGamification (enabled by configuration). |
 | `HydraPushNotification` | Push: receiving and handling notifications, analytics, delivery receipt (DLR) events |
 | `HydraPushNotificationServiceExtension` | Goes in the Notification Service Extension target: modifies notifications before display (rich push) |
-| `HydraInAppMessage` | In-app messages shown as popups |
 | `HydraInboxCore` | Stores received notifications locally for the Notification Center |
 | `HydraInboxUI` | The pre-built Notification Center UI |
 
-Sizes at `{{sdk_version}}` (ios-sdk-getting-started): HydraCore 9.6 MB, HydraInAppMessage 3.5 MB, HydraPushNotification 2.1 MB, HydraPushNotificationServiceExtension 2.7 MB, HydraInboxUI 2.4 MB, HydraInboxCore 1.5 MB.
+Sizes at `{{sdk_version}}` (ios-sdk-getting-started): HydraCore 9.6 MB, HydraPushNotification 2.1 MB, HydraPushNotificationServiceExtension 2.7 MB, HydraInboxUI 2.4 MB, HydraInboxCore 1.5 MB.
 
 Use any one of the three methods.
 
@@ -110,7 +108,6 @@ target 'YourAppTargetName' do
   pod 'HydraCore', :git => hydra_repo
   pod 'HydraPushNotification', :git => hydra_repo
   pod 'HydraPushNotificationServiceExtension', :git => hydra_repo
-  pod 'HydraInAppMessage', :git => hydra_repo
   pod 'HydraInboxCore', :git => hydra_repo
   pod 'HydraInboxUI', :git => hydra_repo
 end
@@ -262,7 +259,7 @@ let customAttributes = ["key1": "value1", "key2": "value2"]
 hydra.reportUserSignOut(customData: customAttributes)   // or customData: [:]
 ```
 
-After signing out, update the SDK's customer ID to a guest ID (`hydra.update(customerID: "GUEST_ID")`) or clear it (`hydra.update(customerID: "")`) if necessary (core-features). If you use In-App messages, also call `inAppCore?.userLoggedOut()` (Modules → In-App).
+After signing out, update the SDK's customer ID to a guest ID (`hydra.update(customerID: "GUEST_ID")`) or clear it (`hydra.update(customerID: "")`) if necessary (core-features).
 
 ### 8. Report custom behavioural events
 Events count only after a sign-in or sign-up has been reported, and are invalid after a sign-out. The name must be non-empty; attributes are optional. Behavioural events must also be configured in the Hydra config and the organisation settings.
@@ -469,13 +466,11 @@ extension AppDelegate {
                      didReceiveRemoteNotification userInfo: [AnyHashable : Any],
                      fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
         Messaging.messaging().appDidReceiveMessage(userInfo)
-    _ = InAppMessagingCore.application(application, didReceiveRemoteNotification: userInfo, fetchCompletionHandler: completionHandler)
-
     }
 }
 ```
 
-> ⚠️ Gap: the push sample is inconsistent: the API list puts `didRegisterForRemoteNotificationsWithToken` on `NotificationCore`, but the example calls it on `hydraCoreSDK`; `didReceiveRemoteNotification` is forwarded only to `InAppMessagingCore`, not `NotificationCore`; and requesting notification permission, calling `registerForRemoteNotifications()` and setting `UNUserNotificationCenter`'s delegate aren't shown. Also, initialise-ios-sdk offers `update(deviceToken:)` for the APNs token (step 4), while this sample forwards it through `application(_:didRegisterForRemoteNotificationsWithDeviceToken:)`; the pages don't say whether both are needed. Ask a Capillary engineer.
+> ⚠️ Gap: the push sample is inconsistent: the API list puts `didRegisterForRemoteNotificationsWithToken` on `NotificationCore`, but the example calls it on `hydraCoreSDK`; `didReceiveRemoteNotification` isn't forwarded to `NotificationCore`; and requesting notification permission, calling `registerForRemoteNotifications()` and setting `UNUserNotificationCenter`'s delegate aren't shown. Also, initialise-ios-sdk offers `update(deviceToken:)` for the APNs token (step 4), while this sample forwards it through `application(_:didRegisterForRemoteNotificationsWithDeviceToken:)`; the pages don't say whether both are needed. Ask a Capillary engineer.
 
 #### 5. Notification Service Extension (rich push)
 Rich push (images, buttons) needs `HydraPushNotificationServiceExtension` in a Notification Service Extension target.
@@ -582,78 +577,6 @@ class NotificationActionHandler: HydraNotificationCallbackDelegate {
 
 > ⚠️ Gap: the delegate example switches on `CTAActionType.external`, but the prose says "common types like `external_url`"; the raw value of the external type (`external` vs `external_url`) isn't stated. Ask a Capillary engineer.
 
-### In-App
-`HydraInAppMessage` shows contextual in-app messages (popups, banners, feedback forms) while the user is in the app. They are usually triggered by silent push notifications or by user actions/events defined in campaigns (in-app-messaging_ios).
-
-**Prerequisites:** `HydraCore` and `HydraPushNotification` initialised, with the `NotificationCore` delegate methods forwarded (Push step 4); **Push Notifications** and **Background Modes → Remote notifications** turned on (Push step 2); the `HydraInAppMessage` framework added (step 2).
-
-**Initialise** `InAppMessagingCore` after `HydraCore` and `NotificationCore`, typically in `AppDelegate`:
-
-```swift file=AppDelegate.swift
-import HydraInAppMessage
-
-class AppDelegate: UIResponder, UIApplicationDelegate {
-
-    var hydraSDK: Hydra?
-    let notificationCore = NotificationCore.shared
-    var inAppCore: InAppMessagingCore?
-
-    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-
-        // --- Initialize Hydra Core, Notification Core ---
-
-        // --- Initialize In-App Messaging Core ---
-        if let config = hydraSDK?.configuration() {   // config from the initialised HydraCore
-            let inAppConfig = HydraInAppMessageConfiguration(
-                hydraConfig: config,
-                notificationCore: notificationCore,   // the shared NotificationCore instance
-                appStoreId: "YOUR_APP_STORE_ID",      // Optional: required for App Rating messages
-                placeholderImage: UIImage(named: "default-placeholder") // Optional
-            )
-            do {
-                inAppCore = try InAppMessagingCore(
-                    with: inAppConfig,
-                    environment: .dev,                // match the environment used for HydraCore
-                    applicationState: application.applicationState)
-                print("Hydra In-App Messaging Initialized Successfully!")
-            } catch let error {
-                print("Error Initializing Hydra In-App Messaging: \(error.localizedDescription)")
-            }
-        } else {
-            print("Error: Cannot initialize In-App Messaging without HydraCore config.")
-        }
-
-        // --- Rest of AppDelegate setup (register for push, forward delegate methods) ---
-        return true
-    }
-}
-```
-
-| `HydraInAppMessageConfiguration` parameter | Type | Mandatory | Description |
-|---|---|---|---|
-| `hydraConfig` | `ConfigurationGenerator` | Yes | The same `HydraConfiguration` used for `HydraCore` |
-| `notificationCore` | `NotificationCore?` | Yes | The shared `NotificationCore` instance |
-| `appStoreId` | `String?` | No | Your App Store ID. **Required** for App Rating messages |
-| `placeholderImage` | `UIImage?` | No | Placeholder shown while message images load |
-
-The push sample also forwards `didReceiveRemoteNotification` to `InAppMessagingCore.application(application, didReceiveRemoteNotification: userInfo, fetchCompletionHandler: completionHandler)` (Push step 4).
-
-**How it works.** `InAppMessagingCore` registers itself with `NotificationCore` to listen for silent pushes tagged for in-app messages. When one arrives, the SDK parses the payload, stores the message locally and may download its images. It keeps a queue of messages and watches the app state; when the app is active and conditions are met (for example an app-launch message was received), `InAppDisplayManager` shows the highest-priority message.
-
-**Supported layouts** (as pictured on the page): App rating, Feedback, Footer, Header, Interstitial, Pop up, Rating.
-
-**Interactions** (button taps, ratings, feedback, closing) are handled by the SDK. `InAppDisplayManager` reports the events (`inAppMessageClicked`, `inAppMessageDismissed`, `inAppMessageRating`, `inAppMessageFeedback`), performs the action (deep link or external URL through `hydraCore.performCTAAction`) and dismisses the view. No delegate is needed for standard interactions.
-
-**Logout.** After `reportUserSignOut(...)` (step 7), clear the user's pending in-app messages:
-
-```swift
-inAppCore?.userLoggedOut()
-```
-
-> ⚠️ Gap: the page's own example uses an older configuration (`HydraConfiguration(accountID:customerId:server: .server1)`), `Logger.updateLogLevel(level: .critical)` and calls `InAppMessagingCore(with:environment:)` without `applicationState:`; use the initialiser from step 3 and the call shown above, and ask a Capillary engineer if it doesn't compile.
-
-> ⚠️ Gap: the values for `environment:` other than `.dev` ("match the environment used for HydraCore") aren't listed, and the page doesn't say how to create an in-app campaign in Capillary or which silent-push payload triggers it. Ask a Capillary engineer.
-
 ### Inbox
 `HydraInboxCore` (storage + API) and `HydraInboxUI` (pre-built Notification Center). Requires push (`HydraPushNotification` and `HydraPushNotificationServiceExtension` initialised, delegate methods forwarded) and the **same App Group on the app and extension targets** (Push steps 2 and 5).
 
@@ -667,13 +590,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     var hydraSDK: Hydra?
     let notificationCore = NotificationCore.shared
-    var inAppCore: InAppMessagingCore?
     var inboxCore: InboxCore?
     var inboxUI: InboxUICore?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
 
-        // --- Initialize Hydra Core, Notification Core, In-App Messaging ---
+        // --- Initialize Hydra Core, Notification Core ---
 
         if let config = hydraSDK?.configuration() {
             let inboxCoreConfig = InboxCoreConfiguration(
@@ -870,7 +792,6 @@ Example (`game_open`, shortened):
 - **Init:** an error thrown by `HydraConfiguration(...)` or `Hydra.generate(...)` is logged by the `catch` in step 3. Console logs default to `debug` (step 10).
 - **Push:** the `MessagingDelegate` sample logs the FCM token (`FCM_Token is …`) and passes it to `update(interfaceID:)`; then follow `_shared/push.md` › Test the push flow. A rich push (image) shows the image only if the extension is set up (Push step 5).
 - **Inbox:** the sample's `catch` prints `Error Initializing Hydra Inbox Core/UI: …` on failure; `refreshNotificationList()` fires when a new push is stored.
-- **In-App:** the sample prints `Hydra In-App Messaging Initialized Successfully!` on success and `Error Initializing Hydra In-App Messaging: …` on failure.
 - **Customer ID:** after sign-up or sign-in, `update(customerID:)` is called with the same ID (steps 4 and 5); after sign-out it is reset (step 7).
 - **Gamification:** floating buttons, bottom sheets and popups appear on reported screens; Banner, Embedded and Loyalty content appears where those views were added.
 - **Gamification checklist:** SDK at least `{{sdk_version}}`; gamification key plus region or base URL in `HydraConfiguration` (step 3); screens reported on appear and disappear (step 9); `setCapToken(...)` before a Loyalty View (step 11). Optional: Banner, Embedded, Loyalty views.
@@ -889,7 +810,6 @@ Example (`game_open`, shortened):
 | Rich push shows no image or buttons | No Notification Service Extension, framework not added to the extension target, or payload without `mutable-content: 1` | Push step 5 |
 | Push CTA buttons (other than external URLs) do nothing | No `HydraNotificationCallbackDelegate` set | Set one with `setNotificationCallbackDelagte(delegate:)` (Push step 6) |
 | Inbox doesn't store / show notifications | App Group missing or different between the app and extension targets, or push not initialised | Same App Group ID on every SDK target (Push step 2); initialise Inbox after `HydraCore` and `NotificationCore` |
-| In-app messages never appear | `InAppMessagingCore` not initialised after `HydraCore` and `NotificationCore`, push capabilities or delegate forwarding missing, or `HydraInAppMessage` not added | Follow Modules → In-App and Push steps 2 and 4 |
 | Screen-targeted campaigns don't appear | Current screen not reported | Report screens (step 9) |
 | No gamification at all | Gamification key missing, or neither region nor base URL given | Pass key + region or base URL (step 3) |
 | Loyalty View renders empty | Token missing or invalid before the view mounts | Call `setCapToken(...)` first (step 11) |
@@ -914,9 +834,6 @@ Example (`game_open`, shortened):
 | `notificationCore.userNotification(center:didReceive:withCompletionHandler:)` / `userNotification(center:willPresent:withCompletionHandler:)` | Forward `UNUserNotificationCenterDelegate` calls |
 | `notificationCore.setNotificationCallbackDelagte(delegate:)` | Register a `HydraNotificationCallbackDelegate` (`process(cta:notificationPayload:) -> Bool`) |
 | `HydraRemoteNotificationService` (`didReceive(_:withContentHandler:)`, `serviceExtensionTimeWillExpire()`) | Notification Service Extension handling |
-| `InAppMessagingCore.application(_:didReceiveRemoteNotification:fetchCompletionHandler:)` | Forward remote notifications to in-app |
-| `HydraInAppMessageConfiguration(hydraConfig:notificationCore:appStoreId:placeholderImage:)` / `InAppMessagingCore(with:environment:applicationState:)` | In-app messaging setup (`throws`) |
-| `inAppCore?.userLoggedOut()` | Clear pending in-app messages after sign-out |
 | `InboxCoreConfiguration(hydraConfig:maximumNotificationCount:)` / `InboxCore(with:configuredFor:)` | Inbox core (`throws`) |
 | `HydraInboxUIConfiguration(unreadMessageConfigType:readMessageConfigType:notificationsNotFoundConfiguration:placeholderImage:)` / `InboxUICore(with:configuration:)` | Inbox UI |
 | `inboxUI.showNotificationCenter(with:)` / `getNotificationCenter()` / `notificationCenterSwiftUIView()` | Show the Notification Center |

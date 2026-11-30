@@ -14,9 +14,7 @@ from app.config import get_settings
 
 PLATFORMS = {"android", "ios", "react-native", "flutter", "web"}
 CONFIG_MODES = {"firebase", "direct"}
-MODULES = {
-    "core", "push", "inapp", "inbox_api", "inbox_ui", "visitor", "gamification", "multi_account"
-}
+MODULES = {"core", "push", "inbox_api", "inbox_ui", "visitor", "gamification", "multi_account"}
 REQUIRED_FIELDS = [
     "platform", "config_mode", "sdk_package", "sdk_version", "modules_covered",
     "modules_missing", "sources", "owner", "last_verified", "review_status",

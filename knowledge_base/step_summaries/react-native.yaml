@@ -6,7 +6,7 @@ react-native/direct:
     do: "In the project root, run `npm install @capillarytech/react-native-hydra-lib` (or `yarn add @capillarytech/react-native-hydra-lib`). Use this package name, not the old `@capillary/react-native-hydra-lib`."
     evidence: ["npm install @capillarytech/react-native-hydra-lib", "yarn add @capillarytech/react-native-hydra-lib"]
   "3":
-    do: "Create `capillary/hydra-config.json` in the project root with the flags for the features you use; with no push, turn push and Inbox off as the docs describe. For push add a `hydra_notification_small_icon` image in `capillary/icons/`; add placeholder images there for in-app or Inbox UI."
+    do: "Create `capillary/hydra-config.json` in the project root with the flags for the features you use; with no push, turn push and Inbox off as the docs describe. For push add a `hydra_notification_small_icon` image in `capillary/icons/`; add the placeholder image there for Inbox UI."
     evidence: ["capillary/hydra-config.json", "hydra_notification_small_icon", "hydra_inbox_ui_placeholder", "No push"]
   "4":
     do: "In `ios/Podfile`, add the `HydraPods.rb` require block below the React Native `require`, add `hydra_pods` below `config = use_native_modules!`, and for push add a `HydraRichNotification` target with `extension_pods`. Skip this if there is no iOS target."
@@ -55,7 +55,7 @@ react-native/firebase:
     do: "In the project root, run `npm install @capillarytech/react-native-hydra-lib` (or `yarn add @capillarytech/react-native-hydra-lib`). Use this package name, not the old `@capillary/react-native-hydra-lib`."
     evidence: ["npm install @capillarytech/react-native-hydra-lib", "yarn add @capillarytech/react-native-hydra-lib"]
   "3":
-    do: "Create `capillary/hydra-config.json` in the project root with the flags for the features you use; with no push, turn push and Inbox off as the docs describe. For push add a `hydra_notification_small_icon` image in `capillary/icons/`; add placeholder images there for in-app or Inbox UI."
+    do: "Create `capillary/hydra-config.json` in the project root with the flags for the features you use; with no push, turn push and Inbox off as the docs describe. For push add a `hydra_notification_small_icon` image in `capillary/icons/`; add the placeholder image there for Inbox UI."
     evidence: ["capillary/hydra-config.json", "hydra_notification_small_icon", "hydra_inbox_ui_placeholder", "No push"]
   "4":
     do: "In `ios/Podfile`, add the `HydraPods.rb` require block below the React Native `require`, add `hydra_pods` below `config = use_native_modules!`, and for push add a `HydraRichNotification` target with `extension_pods`. Skip this if there is no iOS target."
@@ -79,7 +79,7 @@ react-native/firebase:
     do: "In `MainApplication.kt`, in `onCreate()` after the default generated code, call `Hydra.initialize(this)`; it reads the Remote Config keys from step 8 by default name. With custom key names, pass a `HydraFirebaseRemoteConfigKeys`."
     evidence: ["Hydra.initialize(this)", "Inside `onCreate()` of `MainApplication.kt`", "Custom key names:"]
   "11":
-    do: "Create a `HydraContainer` component that registers the SDK's event listeners (always the initialisation result listener) and mount it near the app root, for example in `App.tsx`. Keep only the blocks for the features you enabled, such as push, in-app or Inbox."
+    do: "Create a `HydraContainer` component that registers the SDK's event listeners (always the initialisation result listener) and mount it near the app root, for example in `App.tsx`. Keep only the blocks for the features you enabled, such as push or Inbox."
     evidence: ["mount it near the app root", "Keep only the blocks for the features you enabled."]
   "12":
     do: "After initialisation succeeds, call `Hydra.identify` with a `HydraUserDetails` whose `customerId` is the Account Linking Identifier set in Capillary CRM, and call `Hydra.reset(customerId)` on sign-out. With several Hydra accounts, set the account first."

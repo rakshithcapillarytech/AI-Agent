@@ -10,7 +10,7 @@ from pathlib import Path
 
 import frontmatter
 
-from app.graph.state import IntegrationProfile
+from app.graph.state import REGION_LABELS, IntegrationProfile
 from app.kb.loader import files_for_profile, render_versions
 from app.sync.status import source_notice
 
@@ -30,7 +30,6 @@ MODE_LABELS = {"firebase": "with Firebase", "direct": "without Firebase Remote C
 MODULE_LABELS = {
     "core": "User tracking (core)",
     "push": "Push notifications",
-    "inapp": "In-app messages",
     "inbox_api": "Notification inbox",
     "inbox_ui": "Ready-made inbox screen",
     "visitor": "Guest users (visitor flow)",
@@ -116,7 +115,7 @@ def build_guide(profile: IntegrationProfile, kb_dir: Path, today: date | None = 
         ("Apps", apps),
         ("Features", ", ".join(MODULE_LABELS[m] for m in profile.modules) or "—"),
         ("Environment", {"uat": "Testing (UAT)", "production": "Live (Production)"}.get(profile.environment or "", "—")),
-        ("Region", profile.region or "—"),
+        ("Region", REGION_LABELS.get(profile.region or "", "—")),
         ("Customers sign in with", CUSTOMER_ID_LABELS.get(profile.customer_id_type or "", "—")),
     ]
 

@@ -3,9 +3,9 @@ platform: react-native
 config_mode: direct
 sdk_package: "@capillarytech/react-native-hydra-lib"
 sdk_version: null            # no source pins a version
-modules_covered: [core, push, inapp, inbox_api, inbox_ui, visitor, gamification, multi_account]
+modules_covered: [core, push, inbox_api, inbox_ui, visitor, gamification, multi_account]
 modules_missing: []
-sources: ["SDK Agentic Integration For React Native (Confluence, space CAM, Hydra SDK team runbook, updated 2026-06-05)", "Capillary developer docs (docs.capillarytech.com): setting-up-react-native-project-for-hydra-sdk, react-native-sdk-getting-started, react-native-sdk-install, react-native-sdk-advanced-setup, react-native-sdk-setup-overview, react-native-sdk-push-notifications, react-native-sdk-notification-center, gamification-react-native, react-native-sdk-anonymous-visitor-flow, react-native-sdk-api-reference, react-native-sdk-in-app-messaging, in-app-messaging (updated 2026-11-12; gamification-react-native 2026-11-23, with its Game and CMS event payloads; in-app-messaging 2026-10-20, native Android)", "Integration document _ Experience+ pp.72–87 (React Native Hydra SDK – Integration Guide, Firebase excluded)"]
+sources: ["SDK Agentic Integration For React Native (Confluence, space CAM, Hydra SDK team runbook, updated 2026-06-05)", "Capillary developer docs (docs.capillarytech.com): setting-up-react-native-project-for-hydra-sdk, react-native-sdk-getting-started, react-native-sdk-install, react-native-sdk-advanced-setup, react-native-sdk-setup-overview, react-native-sdk-push-notifications, react-native-sdk-notification-center, gamification-react-native, react-native-sdk-anonymous-visitor-flow, react-native-sdk-api-reference (updated 2026-11-12; gamification-react-native 2026-11-23, with its Game and CMS event payloads)", "Integration document _ Experience+ pp.72–87 (React Native Hydra SDK – Integration Guide, Firebase excluded)"]
 owner: TBD
 last_verified: null
 review_status: draft   # drafted from the source docs; not yet SME-verified
@@ -18,7 +18,6 @@ Account values (Account Id, Base URL, SSL key, remote log level, and Org Id / ga
 |---|---|
 | Core: install, `hydra-config.json`, iOS init (Swift, Objective-C), Android init (Kotlin), `HydraContainer`, identify / reset / track, update user | Documented |
 | Push (incl. push preferences, custom actions) and running without Firebase | Documented |
-| In-App | Flag and placeholder image documented; showing messages in React Native UI is runbook only (Gap in Modules › In-App) |
 | Inbox API and Inbox UI | Documented |
 | Visitor (anonymous) flow | APIs and states documented (Gap in Modules › Visitor) |
 | Gamification, Multi-account | Documented |
@@ -100,13 +99,11 @@ yarn add @capillarytech/react-native-hydra-lib
 > ⚠️ Correction: ✅ Use `@capillarytech/react-native-hydra-lib` from the public registry, with no registry or token entries (react-native-sdk-install: the package was renamed). ❌ Don't use `@capillary/react-native-hydra-lib` from GitHub Packages (`npm.pkg.github.com`) with `.npmrc` / `.yarnrc.yml` / `hydra_github_setup.gradle` (2026 runbook). *Pending SME confirmation.*
 
 ### 3. Add the Hydra configuration file
-Create `<PROJECT_ROOT>/capillary/hydra-config.json` (create the `capillary` folder if missing); Android and iOS both read it. Runbook starting point (push and Inbox API on; in-app and Inbox UI off until enabled under Modules):
+Create `<PROJECT_ROOT>/capillary/hydra-config.json` (create the `capillary` folder if missing); Android and iOS both read it. Runbook starting point (push and Inbox API on; Inbox UI off until enabled under Modules):
 
 ```json file=capillary/hydra-config.json
 {
   "console_log_level": 4,
-  "enable_in_app_messaging": false,
-  "enable_in_app_messaging_in_react_native": false,
   "enable_inbox_api": true,
   "enable_inbox_ui": false,
   "use_default_inbox_ui_config": true,
@@ -117,13 +114,11 @@ Create `<PROJECT_ROOT>/capillary/hydra-config.json` (create the `capillary` fold
 }
 ```
 
-No push or no Firebase: use the JSON under Modules › Push › Without Firebase instead (the docs turn `enable_push_notification`, `enable_hydra_sdk_firebase_registration`, `enable_in_app_messaging`, `enable_inbox_api` and `enable_inbox_ui` all off). The docs' defaults are `enable_inbox_api` `false`, and `enable_push_notification` and `enable_ssl_pinning` `true`: this starter turns the Inbox API on, so on iOS it needs the Notification Service Extension and App Group (step 5).
+No push or no Firebase: use the JSON under Modules › Push › Without Firebase instead (the docs turn `enable_push_notification`, `enable_hydra_sdk_firebase_registration`, `enable_inbox_api` and `enable_inbox_ui` all off). The docs' defaults are `enable_inbox_api` `false`, and `enable_push_notification` and `enable_ssl_pinning` `true`: this starter turns the Inbox API on, so on iOS it needs the Notification Service Extension and App Group (step 5).
 
 | Key | Type, default | Meaning |
 |---|---|---|
 | `console_log_level` | number, `4` | Xcode / Logcat level, 0–5 (0 Off, 1 Error, 2 Warn, 3 Info, 4 Debug, 5 Verbose) |
-| `enable_in_app_messaging` | boolean, `false` | In-app messaging; needs the in-app placeholder image |
-| `enable_in_app_messaging_in_react_native` | boolean (runbook only) | `true` when your React Native code shows in-app messages; `false` lets the SDK show them |
 | `enable_inbox_api` | boolean, `false` | The Inbox API |
 | `enable_inbox_ui` | boolean, `false` | Built-in notification center; needs the Inbox API and the inbox UI placeholder |
 | `use_default_inbox_ui_config` | boolean, `true` | **iOS only.** Default notification-center layout; `false` to supply a custom `INBOX_UI_CONFIG` |
@@ -135,7 +130,7 @@ No push or no Firebase: use the JSON under Modules › Push › Without Firebase
 
 **Notification small icon** *(push; not needed when `enable_push_notification` is `false`)*: add `hydra_notification_small_icon` to `capillary/icons/` (PNG recommended; JPG, JPEG accepted). The runbook recommends 96×96 px (xxxhdpi size of Android's 24 dp small icon). Android uses only the image's **alpha channel**, coloured with `hydra_notification_color`: draw the shape with transparency. A placeholder is fine while developing; replace it before shipping.
 
-**Placeholder images** (shown while media loads), PNG recommended, in `capillary/icons/`: `hydra_in_app_placeholder` (in-app on), `hydra_inbox_ui_placeholder` (Inbox UI on).
+**Placeholder image** (shown while media loads), PNG recommended, in `capillary/icons/`: `hydra_inbox_ui_placeholder` (Inbox UI on).
 
 ### 4. iOS: update the Podfile
 Skip the iOS steps if there is no iOS target.
@@ -366,7 +361,6 @@ import {
   HydraNotificationCtaType,
 } from '@capillarytech/react-native-hydra-lib';
 // Only if the feature is enabled:
-// import { HydraInAppMessage } from '@capillarytech/react-native-hydra-lib'; // in-app, React Native UI
 // import { Linking } from 'react-native';
 
 const HydraContainer: React.FC = () => {
@@ -406,18 +400,6 @@ const HydraContainer: React.FC = () => {
     subscriptions.push(emitter.addHydraNotificationDismissedListener((n: HydraNotification) => {}));
     subscriptions.push(emitter.addNonHydraNotificationReceivedListener((n) => {}));
     subscriptions.push(emitter.addNonHydraNotificationClickedListener((n) => {}));
-    */
-
-    // ── In-app messaging handled in React Native: only if enable_in_app_messaging and
-    //    enable_in_app_messaging_in_react_native are true ──
-    /*
-    subscriptions.push(
-      emitter.addHydraInAppMessageListener((message: HydraInAppMessage) => {
-        // TODO: display the message, then call HydraInAppMessaging.reportMessageClicked(message)
-        // or HydraInAppMessaging.reportMessageDismissed(message) on user action
-        return true; // return false to let the SDK display the message instead
-      })
-    );
     */
 
     // ── Inbox API: only if enabled (then re-fetch HydraInbox.getInboxMessages()) ──
@@ -557,7 +539,7 @@ Hydra.setCapToken(token);
 On by default (`enable_push_notification` `true` or omitted): steps 3, 4c, 5, 7, 9, 11, 13 and, for the server side (how a push reaches the device, what must match at Capillary, how to test, delivery reports), `_shared/push.md`.
 
 - **FCM token:** `addTokenAvailableListener`, or `HydraPushNotification.getFCMToken()` on demand (throws if unavailable).
-- **Tapped notification:** `addHydraNotificationClickedListener` gives the notification and CTA; it also fires for taps in the built-in notification center and CTA taps on SDK-rendered in-app messages. `HydraNotificationCtaType.deepLink` → navigate in your app; `.external` → open the URL.
+- **Tapped notification:** `addHydraNotificationClickedListener` gives the notification and CTA; it also fires for taps in the built-in notification center. `HydraNotificationCtaType.deepLink` → navigate in your app; `.external` → open the URL.
 - **Pushes not from Capillary:** `addNonHydraNotificationReceivedListener` / `addNonHydraNotificationClickedListener`.
 - **Android custom actions:** `addHandleCustomActionListener((payload) => …)` receives the payload when a CTA with a custom action is tapped (not emitted on iOS).
 - **Push preferences:** `HydraCore.updatePushPreferences(customerId, new HydraPushPreferences(promPushOpted, transPushOpted))` for promotional / transactional pushes of the signed-in `customerId`.
@@ -575,7 +557,7 @@ if (Platform.OS === 'android') {
 > ⚠️ Gap: the docs hand only tokens over (`passFCMToken`); no React Native API for forwarding push payloads to Hydra is documented, so how Hydra gets the payload when your own `FirebaseMessagingService` receives it isn't stated. Nor is any manual manifest entry for Hydra's messaging service: the docs say only that Android uses a manifest variant with or without it, depending on `enable_push_notification`. Ask a Capillary engineer.
 
 #### Without Firebase (no push)
-Hydra needs no Firebase if you don't need push. Identify / reset / `updateUser`, `track`, the Visitor flow and Gamification (campaigns, views, theme, suppression) still work. Push, and the In-App and Inbox features the SDK delivers through it, don't: leave them off.
+Hydra needs no Firebase if you don't need push. Identify / reset / `updateUser`, `track`, the Visitor flow and Gamification (campaigns, views, theme, suppression) still work. Push, and the Inbox features the SDK delivers through it, don't: leave them off.
 
 1. Turn push off in `capillary/hydra-config.json`; Android then uses a manifest without Hydra's Firebase messaging service and iOS doesn't configure Firebase:
 ```json file=capillary/hydra-config.json
@@ -614,13 +596,6 @@ if (isInitialized) {
 ```
 
 The Firebase native libraries stay linked (Hydra depends on them) but unused.
-
-### In-App
-Delivered through the push mechanism, so push must be integrated and on. The public React Native in-app page (react-native-sdk-in-app-messaging, "for both iOS and Android") has two steps: add `capillary/icons/hydra_in_app_placeholder` (PNG recommended; JPG or JPEG accepted; create the folders if missing) and set `"enable_in_app_messaging": true`.
-- **SDK shows the message** (default): nothing else to do; CTA taps arrive in `addHydraNotificationClickedListener`.
-- **Your React Native UI shows it (runbook):** also set `"enable_in_app_messaging_in_react_native": true` and un-comment the `addHydraInAppMessageListener` block in `HydraContainer`. Show the message yourself and report the outcome with `HydraInAppMessaging.reportMessageClicked(message)` or `HydraInAppMessaging.reportMessageDismissed(message)`. Return `true` from the listener if you handle it, `false` to let the SDK display it.
-
-> ⚠️ Gap: the public React Native in-app page covers only the flag and the placeholder image. `enable_in_app_messaging_in_react_native`, `addHydraInAppMessageListener` and `HydraInAppMessaging` come only from the runbook; the public `hydra-config.json` keys and API reference don't list them (the `HydraNativeEvent` enum does include `onHydraInAppMessage`), and the in-app page gives no listener or report API. The other public in-app page's configuration (`InAppConfig`, `HydraInAppUIHelper`) is for native Android. Ask a Capillary engineer.
 
 ### Inbox
 The SDK keeps a local database of **Hydra** notifications only (never other senders' pushes).
@@ -805,7 +780,7 @@ Hydra.getThemeMode().then((mode) => {
 - `capillary/hydra-config.json` has the right flags; *(push)* the small icon is in `capillary/icons/`.
 - iOS: Podfile and AppDelegate steps (4, 8) and, for push, the extension (5, 7) are in place; Android: `MainApplication` calls `Hydra.initialize(…)` (10).
 - `HydraContainer` is mounted near the root with `addHydraSdkInitializationResultListener`; `Hydra.identify` runs after initialisation succeeds.
-- *(push)* `addTokenAvailableListener` and the notification listeners are registered and `requestPermission()` is called. *(in-app, React Native UI)* `addHydraInAppMessageListener` reports clicks / dismissals. *(Inbox API)* `addInboxUpdatedListener`. *(Inbox UI)* `showNotificationCenter()` wired to a control plus `addNotificationCenterDismissedListener`.
+- *(push)* `addTokenAvailableListener` and the notification listeners are registered and `requestPermission()` is called. *(Inbox API)* `addInboxUpdatedListener`. *(Inbox UI)* `showNotificationCenter()` wired to a control plus `addNotificationCenterDismissedListener`.
 - TypeScript: `npx tsc --noEmit` shows no new errors (record the baseline first).
 
 **At runtime:** `HydraCore.isSdkInitialized()` (step 14) resolves `true`, or the initialisation listener reports success (`[Hydra] SDK initialized successfully` in the sample; on failure it gives an `errorMessage`). With push, `addTokenAvailableListener` logs the FCM token, then test a real push end to end (`_shared/push.md` › Test the push flow). Visitor: `Hydra.isVisitorFlowEnabled()` resolves `true` and `getCurrentUserState()` returns `visitor` before identify. Gamification: after identify and screen reporting (step 15) campaigns for that screen appear, banner / embed views get a non-zero height, and `isGamificationSuppressed()` resolves `false` unless suppressed.
@@ -877,7 +852,7 @@ Imports come from `@capillarytech/react-native-hydra-lib`. Methods are static an
 | `setFirebaseRemoteConfigKeys(remoteConfigKeys: HydraFirebaseRemoteConfigKeys)` | `true` once switched; never without Firebase |
 | Deprecated: `signUp(userDetails, customAttributes)`, `signIn(userDetails, customAttributes)`, `signOut(customerId)`, `reportUserEvent(eventName, attributes)` | Use `Hydra.identify`, `Hydra.identify`, `Hydra.reset`, `Hydra.track` |
 
-### `HydraPushNotification`, `HydraInbox`, `HydraInboxUI`, `HydraInAppMessaging`
+### `HydraPushNotification`, `HydraInbox`, `HydraInboxUI`
 | API | Resolves / notes |
 |---|---|
 | `HydraPushNotification.getFCMToken()` | `string`; throws if unavailable |
@@ -887,7 +862,6 @@ Imports come from `@capillarytech/react-native-hydra-lib`. Methods are static an
 | `HydraInbox.getInboxMessages()` / `getUnreadMessagesCount()` | `HydraNotification[]` (no arguments) / `number` |
 | `HydraInbox.markInboxMessageAsRead(hydraNotification: HydraNotification)`, `deleteInboxMessage(hydraNotification: HydraNotification)`, `deleteAllInboxMessages()` | `boolean` |
 | `HydraInboxUI.showNotificationCenter()` / `hideNotificationCenterIfShowing()` | `void` |
-| `HydraInAppMessaging.reportMessageClicked(message)` / `reportMessageDismissed(message)` | runbook only |
 
 ### `HydraNativeEventEmitter`
 Call everything on `HydraNativeEventEmitter.getInstance()`. Each `add…Listener` / `set…Callback` returns an `EmitterSubscription`: keep it and pass it to `removeListener(emitterSubscription)`. `removeAllListeners(eventType: HydraNativeEvent)` drops every listener of one event (e.g. `HydraNativeEvent.onInboxUpdated`).
@@ -901,7 +875,6 @@ Call everything on `HydraNativeEventEmitter.getInstance()`. Each `add…Listener
 | `addNonHydraNotificationReceivedListener`, `addNonHydraNotificationClickedListener` | `(notification: NonHydraNotification)` |
 | `addHandleCustomActionListener` | `(payload: string)`; Android only |
 | `addNotificationCenterDismissedListener`, `addInboxUpdatedListener` | `()` |
-| `addHydraInAppMessageListener` | `(message: HydraInAppMessage) => boolean`; runbook only |
 | `setConfigFetchedCallback` / `setUserStateChangedCallback` | `(isVisitorFlowEnabled: boolean)` / `(userState: UserState \| null)` |
 | `setLegacyFlowReadyCallback`, `setVisitorSessionReadyCallback` | `()` |
 | `addGamificationViewHeightChangedListener` | `(height: number, entryPointId: string)` |
@@ -930,7 +903,7 @@ Call everything on `HydraNativeEventEmitter.getInstance()`. Each `add…Listener
 - `ThemeMode`: `none = 'NONE'`, `auto = 'AUTO'`, `light = 'LIGHT'`, `dark = 'DARK'`.
 - `UserState`: `none`, `legacyRegistered`, `visitor`, `merged`, `signedOut` (string values equal the names).
 - `HydraNotificationCtaType`: `external`, `deepLink`, `rating`, `feedback`, `appRating`, `unknown`. `HydraNotificationGateway`: `fcm`, `xiaomi`, `unknown`.
-- `HydraNativeEvent`: `onTokenAvailable`, `onNonHydraNotificationReceived`, `onNonHydraNotificationClicked`, `onHydraNotificationReceived`, `onHydraNotificationClicked`, `onHydraNotificationShown`, `onHydraNotificationDismissed`, `handleCustomAction`, `onNotificationCenterDismissed`, `onInboxUpdated`, `onHydraSdkInitializationResult`, `onHydraInAppMessage`, `onConfigFetchedCallback`, `onLegacyFlowReady`, `onVisitorSessionReady`, `onUserStateChanged`, `onGamificationViewHeightChanged`, `gamificationAnalyticsEvent`, `gamificationDeeplink`, `gamificationEventTrigger`.
+- `HydraNativeEvent`: `onTokenAvailable`, `onNonHydraNotificationReceived`, `onNonHydraNotificationClicked`, `onHydraNotificationReceived`, `onHydraNotificationClicked`, `onHydraNotificationShown`, `onHydraNotificationDismissed`, `handleCustomAction`, `onNotificationCenterDismissed`, `onInboxUpdated`, `onHydraSdkInitializationResult`, `onConfigFetchedCallback`, `onLegacyFlowReady`, `onVisitorSessionReady`, `onUserStateChanged`, `onGamificationViewHeightChanged`, `gamificationAnalyticsEvent`, `gamificationDeeplink`, `gamificationEventTrigger`.
 
 ### Native
 - iOS: `Hydra.sharedInstance().initialize(application, didFinishLaunchingWithOptions: launchOptions ?? [:], with: nil, withHydraRemoteConfig: remoteConfig)`; Objective-C `initialize:didFinishLaunchingWithOptions:withKeys:withHydraRemoteConfig:`. `HydraNativeRemoteConfig(accountId:baseUrl:sslPublicKey:remoteLogLevel:orgId:gamificationKey:gamificationRegion:gamificationBaseUrl:)`.

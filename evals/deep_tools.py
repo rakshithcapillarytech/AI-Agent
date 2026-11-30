@@ -26,7 +26,7 @@ from app.kb.guide import build_guide
 EVALS = Path(__file__).parent
 DEEP = EVALS / "deep"
 WORK = EVALS / "results" / "deep"
-ALL_MODULES = ["core", "push", "inapp", "inbox_api", "inbox_ui", "visitor", "gamification", "multi_account"]
+ALL_MODULES = ["core", "push", "inbox_api", "inbox_ui", "visitor", "gamification", "multi_account"]
 
 
 def load(name: str) -> list[dict]:
@@ -54,7 +54,7 @@ def prepare() -> None:
             platforms=[dict(zip(("platform", "config_mode"), app.split("/")))],
             modules=ALL_MODULES,
             environment="uat",
-            region="IN",
+            region="IN_APAC",
             customer_id_type="mobile",
             confirmed=True,
         )

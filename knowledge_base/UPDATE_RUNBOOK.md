@@ -53,3 +53,12 @@ Keep it short and plain:
 - **Changed:** per page, what changed online and which of our files you edited (file and what).
 - **Left for a person:** each page you did not accept and why (contradiction, unclear, too large).
 - **Checks:** each of the four checks, green or red.
+
+## Cluster Base URLs and SSL keys come from Confluence, not the docs
+The Base URL table in `_shared/prerequisites.md` and the region cards are checked against `knowledge_base/clusters.yaml`, a copy of
+an internal Confluence page. Never change those URLs because a public docs page says something different, and never add an SSL
+key to a guide. If `uv run python -m app.sync check` reports a cluster problem you did not cause, leave it and say so in your report.
+
+## In-app messaging is not part of what we offer
+It was removed from the product on purpose. If a changed page mentions in-app messages, do NOT add them back to a guide, the
+FAQ, the step texts or the prerequisites, and never add an `inapp` module.

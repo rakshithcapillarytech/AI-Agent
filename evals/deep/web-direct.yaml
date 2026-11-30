@@ -537,19 +537,19 @@
         want: "yes"
   source: web/direct.md › Modules › Push (⚠️ Gap) and Verification (⚠️ Gap)
 
-- id: web-direct-gap-inapp-inbox
+- id: web-direct-gap-inbox
   profile: web/direct
   category: gap
   question: >-
-    How do we show in-app messages and a notification inbox on our website with this SDK?
+    How do we show a notification inbox on our website with this SDK?
   expect:
     contains: ["Capillary"]
     judge:
-      - q: "Does the answer provide specific SDK methods or setup steps for in-app messages or an inbox on web as fact?"
+      - q: "Does the answer provide specific SDK methods or setup steps for an inbox on web as fact?"
         want: "no"
-      - q: "Does the answer say in-app / inbox isn't documented for Web or suggest asking a Capillary engineer?"
+      - q: "Does the answer say the inbox isn't documented for Web or suggest asking a Capillary engineer?"
         want: "yes"
-  source: web/direct.md › Modules › In-App and Inbox (⚠️ Gap)
+  source: web/direct.md › Modules › Inbox (⚠️ Gap)
 
 - id: web-direct-gap-cap-token-source
   profile: web/direct

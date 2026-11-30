@@ -26,7 +26,7 @@ from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_lexer_by_name
 from pygments.util import ClassNotFound
 
-from app.graph.state import IntegrationProfile
+from app.graph.state import REGION_LABELS, IntegrationProfile
 from app.kb.guide import (
     CUSTOMER_ID_LABELS,
     MODE_LABELS,
@@ -52,7 +52,6 @@ SKIPPED_SHARED = {"_shared/overview.md"}
 # A platform file's "## Modules" has one "### <name>" block per feature.
 MODULE_HEADINGS = {
     "push": "Push",
-    "inapp": "In-App",
     "inbox_api": "Inbox",
     "inbox_ui": "Inbox",
     "visitor": "Visitor",
@@ -185,7 +184,7 @@ def _setup_rows(profile: IntegrationProfile) -> list[str]:
         ("Apps", apps),
         ("Features", ", ".join(MODULE_LABELS[m] for m in profile.modules) or "—"),
         ("Environment", {"uat": "Testing (UAT)", "production": "Live (Production)"}.get(profile.environment or "", "—")),
-        ("Region", profile.region or "—"),
+        ("Region", REGION_LABELS.get(profile.region or "", "—")),
         ("Customers sign in with", CUSTOMER_ID_LABELS.get(profile.customer_id_type or "", "—")),
     ]
     return ["| Setting | Your choice |", "|---|---|", *[f"| {label} | {_cell(value)} |" for label, value in rows]]

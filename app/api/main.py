@@ -22,7 +22,7 @@ from app.graph.builder import build_graph
 from app.graph.messages import message_text
 from app.graph.nodes.guardrails import redact
 from app.graph.nodes.phase_transition import phase_transition
-from app.graph.state import ConfigMode, IntegrationProfile, Module, Platform
+from app.graph.state import ConfigMode, IntegrationProfile, Module, Platform, normalize_region
 from app.kb.guide import GuideNotReady, build_guide, guide_filename
 from app.kb.humanguide import build_steps_html, guide_steps_filename
 from app.learning.issues import clean, lint_issue, publish_issue
@@ -173,7 +173,7 @@ async def _sync_escalation(session_id: str):
         "company": profile.get("company"),
         "apps": [f"{p['platform']}/{p.get('config_mode')}" for p in profile.get("platforms", [])],
         "environment": profile.get("environment"),
-        "region": profile.get("region"),
+        "region": normalize_region(profile.get("region")),
         "phase": values.get("phase"),
         "step": payload.get("step"),
         "tried": payload.get("tried", []),
@@ -259,7 +259,7 @@ async def get_session(session_id: str) -> dict:
         "plan_steps": values.get("plan_steps", []),
         "current_step": values.get("current_step", 0),
         "escalation": {"status": "open"} if waiting else None,
-        "profile": values.get("profile", {}),
+        "profile": {**(values.get("profile") or {}), **({"region": normalize_region(values["profile"].get("region"))} if (values.get("profile") or {}).get("region") else {})},
         # The downloadable guide needs every app's config mode (Firebase or not).
         "guide_ready": bool(profile.platforms) and all(p.config_mode for p in profile.platforms),
         "prerequisites": values.get("prerequisites", []),

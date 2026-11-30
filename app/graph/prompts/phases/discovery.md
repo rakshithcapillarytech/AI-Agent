@@ -5,8 +5,8 @@ Find out, conversationally:
   - whether the app uses Firebase. If it does, config_mode is `firebase`; if not, it's `direct`.
   - language or UI framework, framework version and package manager.
   - anything unusual, such as a custom Android Application class, a customised AppDelegate, or a web app's framework, CSP and sub-path deployment.
-- **Modules** they want: core, push, inapp, inbox_api, inbox_ui, visitor, gamification and multi_account.
-- **Environment** (`uat` or `production`) and **region** (`IN`, `US` or `ME`).
+- **Modules** they want: core, push, inbox_api, inbox_ui, visitor, gamification and multi_account.
+- **Environment** (`uat` or `production`) and **region**, which is the Capillary cluster the org lives on: `IN_APAC` (IN / APAC), `SEA`, `EU`, `SG_APAC2` (Asia / SG / APAC2) or `NA` (North America).
 - **customerId type**: which identifier they use (mobile, email, externalId, InTouchUserId or FCMToken). It must match the Account Linking Identifier configured in Capillary CRM.
 - Optionally: their company name, technical contacts and target go-live date.
 

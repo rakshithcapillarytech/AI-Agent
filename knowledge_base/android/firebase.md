@@ -3,9 +3,9 @@ platform: android
 config_mode: firebase
 sdk_package: com.capillarytech:hydra-core
 sdk_version: 1.10.6             # the version every module and gamification (minimum) use in the current docs; see the Correction in Requirements
-modules_covered: [core, push, inapp, inbox_api, inbox_ui, gamification]
+modules_covered: [core, push, inbox_api, inbox_ui, gamification]
 modules_missing: [visitor, multi_account]
-sources: ["Capillary developer docs (docs.capillarytech.com): android-sdk (updated 2026-08-14), android-sdk-getting-started (updated 2026-11-12), configure-firebase (updated 2026-11-16), set-up-source-account (updated 2026-11-12), configure-gateway (updated 2026-03-25), installing-sdk (updated 2026-11-12), sdk-initialisation (updated 2026-03-25), configure-notification-center (updated 2026-11-12), android-sdk-api-reference (updated 2026-03-25), xiaomi-push-notification (updated 2026-11-12), push-notification (updated 2026-11-16), gamification-android (updated 2026-11-23, Option A and Game and CMS event payloads), in-app-messaging (updated 2026-11-12)", "Integration document _ Experience+ pp.38–51 (Experience+ Android: Gamification Android Integration Guide, Kotlin + Java)", "Integration document _ Experience+ p.112 (one sentence on push, at the end of the Android without-Firebase guide)"]
+sources: ["Capillary developer docs (docs.capillarytech.com): android-sdk (updated 2026-08-14), android-sdk-getting-started (updated 2026-11-12), configure-firebase (updated 2026-11-16), set-up-source-account (updated 2026-11-12), configure-gateway (updated 2026-03-25), installing-sdk (updated 2026-11-12), sdk-initialisation (updated 2026-03-25), configure-notification-center (updated 2026-11-12), android-sdk-api-reference (updated 2026-03-25), xiaomi-push-notification (updated 2026-11-12), push-notification (updated 2026-11-16), gamification-android (updated 2026-11-23, Option A and Game and CMS event payloads)", "Integration document _ Experience+ pp.38–51 (Experience+ Android: Gamification Android Integration Guide, Kotlin + Java)", "Integration document _ Experience+ p.112 (one sentence on push, at the end of the Android without-Firebase guide)"]
 owner: TBD
 last_verified: null
 review_status: draft   # drafted from the source docs; not yet SME-verified
@@ -19,7 +19,7 @@ The standard Hydra Android integration: the app uses Firebase (FCM for push; Rem
 |---|---|
 | Core (install, init, sign-in/up/update/out, behavioural events, user preferences) | Documented (steps 1–8) |
 | Push (FCM, permission, token handling, listeners, CTAs/deep links, rich push) | Documented (steps 9–13); Xiaomi push amplification is deprecated (Modules › Push) |
-| In-App, Inbox API, Inbox UI (Notification Center) | Documented (Modules) |
+| Inbox API, Inbox UI (Notification Center) | Documented (Modules) |
 | Gamification (Remote Config keys, screen tracking, callback, late Remote Config, Banner, Embedded, Loyalty, cap token) | Documented (steps 14–19, Modules) |
 | Visitor, multi-account | **Not documented** |
 
@@ -32,7 +32,7 @@ From Getting Started (android-sdk-getting-started):
 - compileSdkVersion 34
 - Google Firebase account
 - Gradle: the version catalog (recommended install path) is a preview feature on Gradle 7.4 and below and must be enabled (step 2); it's on by default from 7.4.
-- Hydra SDK: `{{sdk_version}}` or later. Getting Started lists every module (`hydra-core`, `hydra-pushbase`, `hydra-firebase`, `hydra-richnotification`, `hydra-inbox-core`, `hydra-inbox-ui`, `hydra-inapp`, `hydra-catalog`) at `1.10.6`, and gamification (gamification-android) names `1.10.6` as its minimum SDK version.
+- Hydra SDK: `{{sdk_version}}` or later. Getting Started lists every module (`hydra-core`, `hydra-pushbase`, `hydra-firebase`, `hydra-richnotification`, `hydra-inbox-core`, `hydra-inbox-ui`, `hydra-catalog`) at `1.10.6`, and gamification (gamification-android) names `1.10.6` as its minimum SDK version.
 
 > ⚠️ Correction: ✅ Use `1.10.6` as the SDK version for every module, including gamification (gamification-android: "Minimum SDK version: `1.10.6`"; android-sdk-getting-started and installing-sdk agree). ❌ Don't use `1.9.22-beta02` (labelled Beta for UAT/POC), `1.9.22-beta01` or `1.9.20`, which came from an older internal Integration document (pp.39, 50) and an older version of the Getting Started page. *Pending SME confirmation: an SME should confirm that no UAT or POC build still needs a beta version.*
 
@@ -168,7 +168,7 @@ dependencies {
 }
 ```
 
-Optional modules: rich push (step 13), In-App and Inbox (Modules). Gamification needs **no extra dependency** in this mode: HydraGamification is bundled within HydraCore and enabled through configuration alone (gamification-android, Option A).
+Optional modules: rich push (step 13) and Inbox (Modules). Gamification needs **no extra dependency** in this mode: HydraGamification is bundled within HydraCore and enabled through configuration alone (gamification-android, Option A).
 
 Push also needs Firebase in the app: add the Firebase dependencies and `google-services.json` (step 4); the SDK modules above don't include them.
 
@@ -176,7 +176,7 @@ Push also needs Firebase in the app: add the Firebase dependencies and `google-s
 
 > ⚠️ Gap: the AndroidX library versions are shown only as `xxx`. Ask a Capillary engineer.
 
-> ⚠️ Gap: installing-sdk uses unquoted catalog accessors (`implementation(hydra.core)`), while the push, In-App, Inbox and Xiaomi pages write quoted strings (`implementation("hydra.richnotification")`, `implementation("hydra.inapp")`, `implementation("hydra.inbox.core")`). Ask a Capillary engineer which form the catalog expects.
+> ⚠️ Gap: installing-sdk uses unquoted catalog accessors (`implementation(hydra.core)`), while the push, Inbox and Xiaomi pages write quoted strings (`implementation("hydra.richnotification")`, `implementation("hydra.inbox.core")`). Ask a Capillary engineer which form the catalog expects.
 
 ### 4. Add Firebase to the app
 Create the Firebase project and set up Cloud Messaging per Firebase's Android documentation (configure-firebase, steps 1–2). Push needs the Firebase dependencies and `google-services.json` in the app (gamification-android). The Firebase console and service-account steps are in `_shared/firebase-setup.md` and `_shared/push.md`.
@@ -763,44 +763,6 @@ Sends each push through both Xiaomi Cloud Push and FCM; when one delivers, the o
 
 > ⚠️ Gap: the `hydra-mi-push-kit` module is missing from Getting Started's module table; its version (`1.10.6`) is given only on the Xiaomi page. Ask a Capillary engineer if the table should list it.
 
-### In-App
-Delivered through Hydra's push mechanism: **the push module (steps 9–12) must already be integrated.** Supported layouts: Header, Footer, Popup, Interstitial. The feature is available from Capillary SDK 1.4.0 (in-app-messaging).
-
-1. Add `implementation("hydra.inapp")` (catalog) or `implementation("com.capillarytech:hydra-inapp:{{sdk_version}}")` (artifact) to `app/build.gradle`.
-2. Fallback image if the payload image fails to download: `InAppConfig(@DrawableRes val defaultImage: Int)` (`defaultImage`: resource ID of the fallback drawable, mandatory).
-3. Register the click listener in `Application.onCreate()` after initialising Hydra. **Mandatory** for custom actions on message click. Return `false` → the SDK performs the action; `true` → your app handles it.
-
-```kotlin
-class ApplicationInAppMessageClickListener : OnMessageClickListener {
-  override fun onMessageClick(context: Context, cta: CTA): Boolean {
-       return super.onMessageClick(context, cta)
-   }
-}
-```
-
-```kotlin
-HydraInAppUIHelper.getInstance()
-   .registerOnMessageClickListener(ApplicationInAppMessageClickListener())
-```
-
-```java
-public class ApplicationInAppMessageClickListener implements OnMessageClickListener {
-    @Override
-    public boolean onMessageClick(Context context, CTA cta) {
-        return super.onMessageClick(context, cta);
-    }
-}
-
-HydraInAppUIHelper.getInstance()
-   .registerOnMessageClickListener(new ApplicationInAppMessageClickListener());
-```
-
-> ⚠️ Gap: the In-App page's text says the application must register an `InAppMessageListener`, but its code implements `OnMessageClickListener` and registers it with `registerOnMessageClickListener`. This guide follows the code. Ask a Capillary engineer if `InAppMessageListener` is a separate interface.
-
-`triggerInAppOnLaunch(currentActivity: Activity)` manually triggers in-app messages after the SDK initialises; it's meant for Flutter apps whose activity callbacks (e.g. `onResume`) are lost through late initialisation.
-
-> ⚠️ Gap: how `InAppConfig` is passed to the SDK (no `HydraConfig.Builder` method is shown) and which object `triggerInAppOnLaunch` is called on aren't documented. Ask a Capillary engineer.
-
 ### Inbox
 The Notification Center lists the push notifications the user has received.
 
@@ -865,7 +827,7 @@ Also `fetchInboxMessages(context, OnMessagesAvailableListener)`, `deleteInboxMes
 
 > ⚠️ Gap: the callback method of `OnMessagesAvailableListener` and the fields of `InboxMessage` aren't documented. Ask a Capillary engineer.
 
-> ⚠️ Gap: on the Notification Center page (configure-notification-center) two headings don't match their methods (`getUnreadNotificationCount` heading, method `getUnReadMessagesCount`; `deleteInboxMessages` heading, method `deleteInboxMessage`), its text says to register an `InboxMessageListener` "to receive in-app message callbacks" (the code registers `OnMessageClickListener` through `HydraInboxUIHelper`; this looks copied from the In-App page), and the read-state timestamp style is `bold`, the same as the unread one. This guide follows the method names and code. Ask a Capillary engineer if anything doesn't resolve.
+> ⚠️ Gap: on the Notification Center page (configure-notification-center) two headings don't match their methods (`getUnreadNotificationCount` heading, method `getUnReadMessagesCount`; `deleteInboxMessages` heading, method `deleteInboxMessage`), its text says to register an `InboxMessageListener` (the code registers `OnMessageClickListener` through `HydraInboxUIHelper`), and the read-state timestamp style is `bold`, the same as the unread one. This guide follows the method names and code. Ask a Capillary engineer if anything doesn't resolve.
 
 6. **Customise the default UI.** `InboxActivity` inherits the app's default theme. Override these in your resources: `HydraInboxToolbarStyle` (parent `Theme.AppCompat`; toolbar title and `android:navigationIcon`; also `android:textColorPrimary`/`textColorSecondary`, `android:background`), `HydraInboxToolbarTextStyle` (unread count), `HydraInboxToolbarButtonStyle` ("CLEAR ALL"), colours `hydra_unread_message_background_color` / `hydra_read_message_background_color`, `HydraUnReadInboxTitleTextStyle` / `HydraReadInboxTitleTextStyle`, `HydraUnReadInboxMessageTextStyle` / `HydraReadInboxMessageTextStyle` (summary), `HydraUnReadInboxMessageTimeStyle` / `HydraReadInboxMessageTimeStyle` (timestamp), `HydraInboxEmptyBoxTextStyle` (empty state). Style items used: `android:textSize`, `android:textColor`, `android:fontFamily`, `android:textStyle`, plus `android:maxLines` (title 2, summary 3).
 
@@ -990,8 +952,7 @@ Documented values: `entry_surface` is `popup`, `floating_icon`, `modal` or `bann
 | Only one notification shows in the drawer | `isMultipleNotificationInDrawerEnabled = false` | Set it to `true` (default) (step 11) |
 | A push arrives late, on app open, even after its campaign ended | Real-time delivery failed; the SDK pulled it within the campaign TTL (15 days default) | Expected (Modules › Push) |
 | Behavioural events don't show up | Sent before sign-in/sign-up or after sign-out, or the event isn't created in org settings | Sign the user in first; create the event in Capillary (step 8) |
-| In-app messages never appear | Push module not integrated | Integrate push (steps 9–12) before In-App |
-| Inbox or in-app images missing | Image download failed and no fallback set | Set `NotificationCenterConfig` / `InAppConfig` fallback image |
+| Inbox images missing | Image download failed and no fallback set | Set the `NotificationCenterConfig` fallback image |
 | Memory leaks from entry-point views | `onActivityDestroyed` not forwarded | Call `gamificationUIManager?.onActivityDestroyed(activity)` (step 16) |
 | Screen-targeted campaigns don't appear | Current screen not reported | Register the `onScreenChanged` callbacks (step 16) |
 | Loyalty View empty | No valid token set before render | Call `setCapToken(token)` first (step 19) |
@@ -1008,6 +969,5 @@ Signatures are in the steps above; this is the index. Kotlin names as documented
 | Init | `HydraConfig.Builder(context, accountId)` (methods: step 5; gamification: `.gamificationWriteKey()`, `.gamificationBaseUrl()`, `.gamificationRegion(GamificationRegion)`), `HydraAPI.instanceWithConfig(context: Context, config: HydraConfig): HydraAPI`, `HydraAPI.initialize(context, config)` (step 14 Gap), `HydraAPI.initializeConsoleLogger(LogType.Debug)` (other samples write `LogType.DEBUG`), `HydraAPI.updateRemoteConfig(orgId, accountId, baseURL, sslPublicKey, gamificationWriteKey, gamificationRegion, gamificationBaseUrl): Boolean` |
 | Users and events | `pushUserSignin(cuid: String, firstName: String? = null, lastName: String? = null, email: String? = null, phone: String? = null, customData: Map<String, Any>? = null)`; `pushUserSignup(cuid, firstName, lastName, email, phone: String, customData: Map<String, Any>?, subscriptions: List<Any>?)` (all mandatory but the last two; `subscriptions`: channel, accountId, priority, type, sourcename, sample in step 7; the Java signature has no `subscriptions`); `pushUserUpdate(...)` (same as sign-in); `pushUserSignOut(cuid: String)`; `passUserPreferences(cuid: String, userPreference: UserPreferences)` with `UserPreferences(promPushOpted: Boolean, transPushOpted: Boolean)` (null `cuid` uses the stored CUID); `pushEvent(eventName: String, attributes: Map<String, Any>? = null)`; `setCapToken(token)` |
 | Push | `FcmConfig(Boolean)`, `NotificationConfig(smallIcon, notificationColor, isMultipleNotificationInDrawerEnabled)`, `HydraPushApi.getInstance()`: `requestPushPermission(context)`, `isFromHydraPlatform(data)`, `registerPushNotificationListener(HydraPushNotificationListener)` (`onNotificationReceived(context, payload: Bundle)`, `onNotificationShown(context, payload: Bundle)`, `onNotificationClick(context, payload: NotificationPayload, cta: CTA?): Boolean`, `onNotificationDismissed(context, payload: Bundle)`, `handleCustomAction(context, payload: Bundle)`); `HydraFirebaseAPI.getInstance()`: `passPushToken(context, token)`, `passPushPayload(context, data)`, `addTokenListener(TokenAvailableListener)` (`onTokenAvailable(token: Token)`), `addNonHydraPushListener(NonHydraPushListener)`; manifest service `com.capillarytech.hydra.firebase.HydraFirebaseMessagingService`; `AlarmPermissionUtils.canScheduleExactAlarms(context)` / `.requestExactAlarmPermission(context)` / `.logExactAlarmStatus(context)`; Xiaomi (deprecated): `MiPushHelper.initialiseMiPush(...)`, `HydraMiPushApi.getInstance().setDataRegion(...)` / `.passPushToken(...)` / `.passPushPayload(...)` |
-| In-App | `InAppConfig(@DrawableRes defaultImage: Int)`, `HydraInAppUIHelper.getInstance().registerOnMessageClickListener(listener)` (`OnMessageClickListener.onMessageClick(context: Context, cta: CTA): Boolean`), `triggerInAppOnLaunch(currentActivity: Activity)` |
 | Inbox | `NotificationCenterConfig(@DrawableRes defaultImage: Int)`, `InboxActivity`, `InboxFragment`, `HydraInboxUIHelper.getInstance().registerOnMessageClickListener(listener)` (`onMessageClick(context: Context, inboxMessage: InboxMessage): Boolean`), `HydraInboxCoreApi.getInstance()`: `getUnReadMessagesCount(context, UnReadCountListener)`, `fetchInboxMessages(context, OnMessagesAvailableListener)`, `deleteInboxMessage(context, inboxMessage)`, `trackInboxMessageClick(context, inboxMessage)`, `deleteAllInboxMessages(context)` |
 | Gamification | `getGamificationManager()` (`GamificationFlowManager`, nullable; `.callback` / `setCallback(...)`), `GamificationUIManager(flowManager, context)`: `.onScreenChanged(activity, screenName)`, `.onActivityDestroyed(activity)`, `.onAppForegrounded()`, `.onAppBackgrounded()`; `GamificationCallback`: `onInitSuccess()`, `onInitFailure(GamificationError)`, `onEntryPointsLoaded(List<EntryPointData>)`, `onCampaignOpened(campaignId)`, `onCampaignClosed(campaignId)`, `onAnalyticsEvent(eventName, data)`; views in `com.capillarytech.hydra.gamification.ui.entrypoints`: `BannerView`, `EmbedWebView`, `LoyaltyEmbedView`; events `game_open`, `game_viewed`, `game_played`, `game_completed`, `reward_seen`, `content_open`, `content_viewed`, with `cuid`→`customerId`, `identifierType`, `source` (SDK) and `accountId` mapped (Modules › Gamification) |

@@ -26,7 +26,7 @@ DEFAULT_PROFILE = {
     "company": "Eval Co",
     "modules": ["core", "push", "gamification"],
     "environment": "uat",
-    "region": "IN",
+    "region": "IN_APAC",
     "customer_id_type": "mobile",
 }
 JUDGE_PROMPT = """You are grading an AI assistant's answer to a client's question.

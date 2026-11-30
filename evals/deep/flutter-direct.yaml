@@ -138,22 +138,6 @@
         want: "yes"
   source: flutter/direct.md › Modules › Push (items 6, 7); Known Issues
 
-- id: flutter-direct-inapp
-  profile: flutter/direct
-  category: inapp
-  question: >-
-    We want in-app messages in our Flutter app. Which config flag and asset are needed,
-    is there anything to add on iOS, and there's also a flag called
-    enable_in_app_messaging_in_flutter in the JSON. Should we turn that on too?
-  expect:
-    contains: ["enable_in_app_messaging", "hydra_in_app_placeholder", "didReceiveRemoteNotification"]
-    judge:
-      - q: "Does the answer recommend enabling enable_in_app_messaging_in_flutter?"
-        want: "no"
-      - q: "Does the answer say enable_in_app_messaging_in_flutter is currently non-functional and should stay false?"
-        want: "yes"
-  source: flutter/direct.md › Modules › In-App; Known Issues
-
 - id: flutter-direct-inbox-api-refresh
   profile: flutter/direct
   category: inbox
@@ -549,23 +533,6 @@
       - q: "Does the answer say these points aren't documented or suggest asking Capillary?"
         want: "yes"
   source: flutter/direct.md › Modules › Gamification (8, Gaps)
-
-- id: flutter-direct-gap-inapp-uiscene-android
-  profile: flutter/direct
-  category: gap
-  question: >-
-    We enabled in-app messaging on iOS with the UIScene lifecycle. Where does the
-    didReceiveRemoteNotification override go, and is there anything to do on Android?
-  expect:
-    contains: ["hydra_in_app_placeholder", "didReceiveRemoteNotification"]
-    judge:
-      - q: "Does the answer state definitively where the didReceiveRemoteNotification override goes under the UIScene lifecycle, as fact?"
-        want: "no"
-      - q: "Does the answer say the public In-App page has no Android-specific steps or no UIScene guidance, or suggest asking Capillary?"
-        want: "yes"
-      - q: "Does the answer mention enable_in_app_messaging set to true and the hydra_in_app_placeholder image in capillary/icons?"
-        want: "yes"
-  source: flutter/direct.md › Modules › In-App (Gap)
 
 - id: flutter-direct-gap-android-log-level
   profile: flutter/direct

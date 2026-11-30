@@ -6,9 +6,9 @@ from langchain_core.messages import ToolMessage
 from langchain_core.tools import InjectedToolCallId, tool
 from langgraph.prebuilt import InjectedState
 from langgraph.types import Command
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
-from app.graph.state import IntegrationProfile, Module, PlatformDetails
+from app.graph.state import IntegrationProfile, Module, PlatformDetails, Region, normalize_region
 
 
 class ProfileUpdate(BaseModel):
@@ -18,7 +18,12 @@ class ProfileUpdate(BaseModel):
     platforms: list[PlatformDetails] | None = None
     modules: list[Module] | None = None
     environment: Literal["uat", "production"] | None = None
-    region: Literal["IN", "US", "ME"] | None = None
+    region: Region | None = None
+
+    @field_validator("region", mode="before")
+    @classmethod
+    def _old_region_values(cls, value):
+        return normalize_region(value) if value is not None else None
     customer_id_type: Literal["mobile", "email", "externalId", "InTouchUserId", "FCMToken"] | None = None
     contacts: list[str] | None = None
     go_live_date: str | None = None

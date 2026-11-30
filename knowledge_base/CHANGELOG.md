@@ -1,5 +1,8 @@
 # Knowledge base changelog
 
+## In-app messaging removed (2026-11-30)
+In-app messages are no longer part of what the portal offers. The `inapp` module is gone from the wizard, the profile, the guide template, the audit and the prerequisites tab; the "### In-App" sections, `hydra-inapp`-style dependency lines, Gap notes, step texts and eval questions were removed from every platform guide; the three in-app key facts left `anchors.yaml`; and the four in-app pages are no longer mirrored (`skip_patterns` in `sources.yaml`). Onboardings saved earlier that chose it still load: the removed feature is simply left out. History below (older entries, `audits/`, `REVIEW.md`) still mentions it as it was then.
+
 ## Automatic value updates (2026-11-26)
 `python -m app.sync update` (and `propose`): when an online page changes only by a version-like value, the new value is written into the guides and the files built from them, behind the tests, template lint, audit and key facts; everything else stays flagged for a person. See README "Keeping the knowledge current" and PLAN.md section 15.
 

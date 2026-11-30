@@ -596,20 +596,20 @@
         want: "yes"
   source: web/firebase.md › Modules › Push (⚠️ Gap) and Verification (⚠️ Gap)
 
-- id: web-firebase-gap-inapp-inbox
+- id: web-firebase-gap-inbox
   profile: web/firebase
   category: gap
   question: >-
-    How do we render in-app messages and a notification inbox in our web app with the Hydra
+    How do we render a notification inbox in our web app with the Hydra
     SDK?
   expect:
     contains: ["Capillary"]
     judge:
-      - q: "Does the answer provide specific SDK methods or setup steps for web in-app messages or an inbox as fact?"
+      - q: "Does the answer provide specific SDK methods or setup steps for a web inbox as fact?"
         want: "no"
-      - q: "Does the answer say in-app / inbox isn't documented for Web or suggest asking a Capillary engineer?"
+      - q: "Does the answer say the inbox isn't documented for Web or suggest asking a Capillary engineer?"
         want: "yes"
-  source: web/firebase.md › Modules › In-App and Inbox (⚠️ Gap)
+  source: web/firebase.md › Modules › Inbox (⚠️ Gap)
 
 - id: web-firebase-prereq-values-where
   profile: web/firebase

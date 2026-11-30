@@ -52,9 +52,7 @@ The Base URL is the Hydra endpoint of the cluster the client's org lives on:
 | Asia / SG / APAC2 | `https://mapp-sgcrm.api.capillarytech.com/` |
 | North America | `https://mapp-uscrm.api.capillarytech.com/` |
 
-Use the one Capillary confirms for the org.
-
-> ⚠️ Gap: no endpoint is listed for the `ME` region offered in the profile, and how regions map to these clusters isn't stated. Ask a Capillary engineer.
+Use the one for the cluster the org lives on; Capillary confirms which. The portal's "Region" choice is this cluster (IN / APAC, SEA, EU, Asia / SG / APAC2 or North America), so the kit shows the client's cluster and this table gives its Base URL.
 
 ### SSL public key: it expires
 The SSL public key pins the cluster endpoint's certificate and **expires about every 9 months**. When it does, the SDK fails with a `Certificate pinning failure` and stops talking to Capillary.

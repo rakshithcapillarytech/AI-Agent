@@ -123,13 +123,6 @@ anchors:
     page: core-features
     text: "update(customerID"
     used_in: [ios/direct.md, ios/firebase.md]
-  - id: ios-in-app-core
-    fact: iOS in-app messaging uses InAppMessagingCore
-    page: in-app-messaging_ios
-    text: "InAppMessagingCore"
-    used_in: [ios/direct.md, ios/firebase.md]
-
-  # ── React Native ─────────────────────────────────────────────────────────────────────────
   - id: rn-package
     fact: The React Native package is @capillarytech/react-native-hydra-lib
     page: react-native-sdk-install
@@ -155,13 +148,6 @@ anchors:
     page: react-native-sdk-install
     text: "hydra-config.json"
     used_in: [react-native/direct.md, react-native/firebase.md]
-  - id: rn-in-app-flag
-    fact: The in-app flag is enable_in_app_messaging
-    page: react-native-sdk-in-app-messaging
-    text: "enable_in_app_messaging"
-    used_in: [react-native/direct.md, react-native/firebase.md]
-
-  # ── Flutter ──────────────────────────────────────────────────────────────────────────────
   - id: flutter-min-version
     fact: Flutter >= 3.3.0 with Dart >= 3.0
     page: flutter-sdk-getting-started
@@ -178,13 +164,6 @@ anchors:
     text: "capillary_hydra capillary_hydra_platform_interface"
     guide_text: "capillary_hydra_platform_interface"
     used_in: [flutter/direct.md, flutter/firebase.md]
-  - id: flutter-in-app-placeholder
-    fact: Flutter in-app messaging needs the hydra_in_app_placeholder image
-    page: flutter-sdk-in-app-messaging
-    text: "hydra_in_app_placeholder"
-    used_in: [flutter/direct.md, flutter/firebase.md]
-
-  # ── Web ──────────────────────────────────────────────────────────────────────────────────
   - id: web-sdk-version
     fact: Web SDK version 1.10.7
     page: web-sdk-getting-started

@@ -29,7 +29,7 @@ items:
   - id: integration-order
     category: basics
     question: In what order is an integration done?
-    answer: "First Firebase and the push gateway (your mobile team sets up Firebase, Capillary configures the gateway). Then your Capillary contact configures the MAPP_SDK source account. Then, in the app: install the SDK, initialise it, sign users in, and add push, in-app, inbox and gamification."
+    answer: "First Firebase and the push gateway (your mobile team sets up Firebase, Capillary configures the gateway). Then your Capillary contact configures the MAPP_SDK source account. Then, in the app: install the SDK, initialise it, sign users in, and add push, inbox and gamification."
     evidence:
       - { file: _shared/overview.md, text: "How an integration is set up (order)" }
       - { file: _shared/overview.md, text: "configures the MAPP_SDK source account in Capillary CRM" }
@@ -44,10 +44,11 @@ items:
   - id: which-base-url
     category: keys
     question: Which Base URL should I use?
-    answer: "It depends on the cluster your org lives on, for example `https://mapp-incrm.api.capillarytech.com/` for IN / APAC. Use the one Capillary confirms for your org. No endpoint is listed for the ME region, so ask your contact."
+    answer: "It depends on the cluster your org lives on, for example `https://mapp-incrm.api.capillarytech.com/` for IN / APAC, or `https://mapp-uscrm.api.capillarytech.com/` for North America. It is the cluster you chose as your region in the portal; Capillary confirms which one your org is on."
     evidence:
       - { file: _shared/prerequisites.md, text: "https://mapp-incrm.api.capillarytech.com/" }
-      - { file: _shared/prerequisites.md, text: "no endpoint is listed for the `ME` region" }
+      - { file: _shared/prerequisites.md, text: "https://mapp-uscrm.api.capillarytech.com/" }
+      - { file: _shared/prerequisites.md, text: "The portal's \"Region\" choice is this cluster" }
 
   - id: sha256-format
     category: keys

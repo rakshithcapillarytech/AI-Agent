@@ -7,7 +7,7 @@ review_status: draft
 ---
 # Hydra SDK (Experience+): overview
 
-The Hydra SDK (Experience+) is Capillary's client SDK. It connects a brand's apps and websites to Capillary for user identification, event tracking, push / in-app / inbox messaging and gamification.
+The Hydra SDK (Experience+) is Capillary's client SDK. It connects a brand's apps and websites to Capillary for user identification, event tracking, push / inbox messaging and gamification.
 
 ## Platforms
 Android (native), iOS (native), React Native, Flutter and Web. Each has one knowledge file per config mode, e.g. `android/direct.md`.
@@ -25,7 +25,6 @@ Push uses Firebase Cloud Messaging. On native Android, push is **not available**
 |---|---|
 | Core | Identify users (sign-in / sign-out) and track custom events |
 | Push | Push notifications |
-| In-App | In-app messages |
 | Inbox API / Inbox UI | A stored notification inbox, and a ready-made notification-centre UI |
 | Visitor flow | Anonymous users before sign-in |
 | Gamification | Automatic campaigns (Floating Button, Popup, Bottom Sheet), plus optional Banner, Embedded and Loyalty views |
@@ -36,7 +35,7 @@ Which modules are documented for a platform and mode is listed in that file's **
 ## How an integration is set up (order)
 1. **Firebase and the push gateway:** the client's mobile app team sets up Firebase; Capillary's team configures the gateway (`_shared/push.md`).
 2. **Source account:** the client's Capillary contact (CSM or project manager) configures the MAPP_SDK source account in Capillary CRM (`_shared/prerequisites.md`).
-3. Then in the app: install the SDK, initialise it, sign users in, then push, in-app, inbox and gamification, as the platform file describes.
+3. Then in the app: install the SDK, initialise it, sign users in, then push, inbox and gamification, as the platform file describes.
 
 Behavioural events must exist in Capillary before the app sends them (*Organisation settings → Master Data Management → Data Model → Behavioural events*), and they only count after a sign-in or sign-up. For Experience+ game and CMS events (`game_open`, `game_viewed`, `game_played`, `game_completed`, `reward_seen`, `content_open`, `content_viewed`) the docs require four event-creation fields: `customerId` (from `cuid`), `identifierType` (mobile, email or externalId), `source` (SDK) and `accountId` (the SDK account ID). Where, and by whom, the events are created isn't stated.
 

@@ -28,7 +28,7 @@ MODES = ["firebase", "direct"]
 PLATFORM_FILES = [f"{p}/{m}.md" for p in PLATFORMS for m in MODES]
 SHARED = sorted(p.relative_to(KB).as_posix() for p in (KB / "_shared").glob("*.md"))
 ALL_FILES = PLATFORM_FILES + SHARED
-ALL_MODULES = ["core", "push", "inapp", "inbox_api", "inbox_ui", "visitor", "gamification", "multi_account"]
+ALL_MODULES = ["core", "push", "inbox_api", "inbox_ui", "visitor", "gamification", "multi_account"]
 
 # Things that must not appear in any knowledge file: secrets and internal leaks.
 LEAK_PATTERNS = {
@@ -200,7 +200,7 @@ def check_front_matter() -> list[Finding]:
         if meta.get("sdk_version") in (None, "null") and "{{sdk_version}}" in re.sub(r"(?m)^>.*$", "", text):
             f.append(("ERROR", rel, "uses {{sdk_version}} in code but sdk_version is null (it would render unfilled)"))
         # every "covered" module should have real content: not only a Gap under its heading
-        for mod, heading in {"push": "Push", "inapp": "In-App", "inbox_api": "Inbox", "visitor": "Visitor", "gamification": "Gamification"}.items():
+        for mod, heading in {"push": "Push", "inbox_api": "Inbox", "visitor": "Visitor", "gamification": "Gamification"}.items():
             m = re.search(rf"\n### {heading}\n(.*?)(?=\n### |\n## )", "\n" + text, re.S)
             if mod in covered and m and len(re.sub(r"(?m)^>.*$", "", m.group(1)).strip()) < 40:
                 f.append(("WARN", rel, f"'{mod}' is listed as covered but ### {heading} has almost no content"))
@@ -215,7 +215,7 @@ def profile(apps: list[str], modules: list[str]) -> IntegrationProfile:
         platforms=[dict(zip(("platform", "config_mode"), a.split("/"))) for a in apps],
         modules=modules,
         environment="uat",
-        region="IN",
+        region="IN_APAC",
         customer_id_type="mobile",
         confirmed=True,
     )

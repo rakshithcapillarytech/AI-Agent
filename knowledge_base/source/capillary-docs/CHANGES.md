@@ -1,6 +1,6 @@
 # Online docs: what needs a review
 
-Source: https://docs.capillarytech.com (branch “SDKs”). Snapshot taken 2026-11-30 06:59 UTC; 59 pages mirrored.
+Source: https://docs.capillarytech.com (branch “SDKs”). Snapshot taken 2026-11-30 06:59 UTC; 55 pages mirrored.
 
 ## Summary
 

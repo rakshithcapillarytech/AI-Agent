@@ -356,21 +356,6 @@
         want: "yes"
   source: "ios/firebase.md › Modules › Gamification (HydraGamificationDelegate Gap)"
 
-- id: ios-firebase-inapp-init
-  profile: ios/firebase
-  category: inapp
-  question: >-
-    How do I initialise and show in-app popup messages on iOS, and does the app have to handle button taps?
-  expect:
-    contains: ["InAppMessagingCore", "HydraInAppMessageConfiguration", "NotificationCore"]
-    judge:
-      - q: "Does the answer say InAppMessagingCore is initialised after HydraCore and NotificationCore, using the same HydraConfiguration through HydraInAppMessageConfiguration?"
-        want: "yes"
-      - q: "Does the answer say appStoreId is required for App Rating messages?"
-        want: "yes"
-      - q: "Does the answer say the SDK handles the standard interactions itself so no delegate is needed?"
-        want: "yes"
-  source: "ios/firebase.md › Modules › In-App"
 - id: ios-firebase-trap-flutter-initializer
   profile: ios/firebase
   category: trap
@@ -601,19 +586,6 @@
         want: "no"
   source: "ios/firebase.md › Modules › Gamification (Gamification events)"
 
-- id: ios-firebase-inapp-logout
-  profile: ios/firebase
-  category: inapp
-  question: >-
-    A user logs out of our iOS app but still sees in-app messages meant for the previous user. What should
-    the sign-out code do?
-  expect:
-    contains: ["userLoggedOut", "reportUserSignOut"]
-    judge:
-      - q: "Does the answer say to call inAppCore?.userLoggedOut() after reportUserSignOut to clear the pending in-app messages?"
-        want: "yes"
-  source: "ios/firebase.md › Modules › In-App (Logout) and Steps › 7"
-
 - id: ios-firebase-service-account-not-in-app
   profile: ios/firebase
   category: push
@@ -628,21 +600,6 @@
       - q: "Does the answer say the app uses GoogleService-Info.plist for its Firebase settings?"
         want: "yes"
   source: "ios/firebase.md › Modules › Push › 1 and _shared/firebase-setup.md"
-
-- id: ios-firebase-gap-inapp-environment
-  profile: ios/firebase
-  category: gap
-  question: >-
-    InAppMessagingCore(with:environment:) uses .dev in the sample. What do we pass for production, and how
-    do we create the in-app campaign?
-  expect:
-    contains: [".dev"]
-    judge:
-      - q: "Does the answer state a specific production value for environment (such as .prod) as fact?"
-        want: "no"
-      - q: "Does the answer say the other environment values and the campaign setup aren't documented, or suggest asking Capillary?"
-        want: "yes"
-  source: "ios/firebase.md › Modules › In-App (Gap)"
 
 - id: ios-firebase-no-pat-needed
   profile: ios/firebase

@@ -6,7 +6,7 @@ android/direct:
     do: "In `settings.gradle` (or `.kts`), add a GitHub Packages `maven { ... }` block to `dependencyResolutionManagement.repositories`, pointing at the Capillary hydra-sdk-android-maven repository and reading `username` and `token` from `github.properties`."
     evidence: ["dependencyResolutionManagement.repositories", "maven.pkg.github.com/Capillary/hydra-sdk-android-maven", "github.properties"]
   "3":
-    do: "In `app/build.gradle(.kts)`, add `com.capillarytech:hydra-core` at the current SDK version (1.10.6); `hydra-inapp`, inbox and gamification modules are optional. Do not add the `com.google.gms.google-services` plugin, Firebase dependencies or `google-services.json`."
+    do: "In `app/build.gradle(.kts)`, add `com.capillarytech:hydra-core` at the current SDK version (1.10.6); the inbox and gamification modules are optional. Do not add the `com.google.gms.google-services` plugin, Firebase dependencies or `google-services.json`."
     evidence: ["Only `hydra-core` is required.", "com.capillarytech:hydra-core", "do NOT add the `com.google.gms.google-services` plugin"]
   "4":
     do: "In `Application.onCreate()`, build a `HydraConfig` with `HydraConfig.Builder`: your Account Id (mandatory), org Id, Base URL, SSL public key, and the gamification key, region (a `GamificationRegion` member) and base URL. Then call `HydraAPI.instanceWithConfig(...)`."

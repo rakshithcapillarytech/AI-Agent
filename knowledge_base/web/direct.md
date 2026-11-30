@@ -4,7 +4,7 @@ config_mode: direct
 sdk_package: cap-hydra-web-sdk
 sdk_version: 1.10.7   # stated by web-sdk-getting-started (2026-11-30); the docs don't say if it is a minimum or just current, so install stays unpinned: `@latest` (default) or `@beta` (web-sdk-install)
 modules_covered: [core, push, visitor, gamification]
-modules_missing: [inapp, inbox_api, inbox_ui, multi_account]
+modules_missing: [inbox_api, inbox_ui, multi_account]
 sources: ["Integration document _ Experience+ pp.60–71 (WEB Hydra SDK – Integration Guide, Firebase excluded)", "Capillary developer docs (docs.capillarytech.com): web-sdk (2026-08-18); web-sdk-getting-started, web-sdk-install, web-sdk-initialisation, configure-firebase-web, push-notification-web, web-sdk-api-reference, web-sdk-troubleshooting, prerequisites (2026-11-17); gamification-web, web-sdk-ai-integration-guide (2026-11-23)"]
 owner: TBD
 last_verified: null
@@ -21,7 +21,7 @@ review_status: draft   # drafted from the source docs; not yet SME-verified
 | Push (Firebase Cloud Messaging) | Documented: your own Firebase Messaging instance, VAPID key, service-worker file, action buttons / CTAs, delivery receipts |
 | Visitor | `getAnonymousId()` |
 | Gamification: containers, content types, URL path rules, loyalty embeds, suppression, manual path tracking, theme, callbacks / deep links, game and CMS events | Documented |
-| In-App, Inbox, Multi-account | Not documented for Web |
+| Inbox, Multi-account | Not documented for Web |
 
 ## Requirements
 - `cap-hydra-web-sdk` from npm (step 1), in `dependencies`. TypeScript or JavaScript.
@@ -841,9 +841,6 @@ self.addEventListener("message", (event) => {
 > ⚠️ Correction: ✅ Use `notifications: { messaging: getMessaging(firebaseApp), vapidKey, serviceWorkerPath }` (push-notification-web, web-sdk-initialisation). ❌ Don't put `firebaseConfig` in `notifications` (Integration document p.62). *Pending SME confirmation.*
 
 > ⚠️ Gap: not documented: the browser permission prompt (who triggers it and when), foreground message handling, how to send a test push, and any iOS / iPadOS Safari web-push requirements. Ask a Capillary engineer.
-
-### In-App
-> ⚠️ Gap: not documented for Web. Ask a Capillary engineer.
 
 ### Inbox
 > ⚠️ Gap: not documented for Web. Ask a Capillary engineer.

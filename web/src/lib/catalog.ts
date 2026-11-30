@@ -10,7 +10,6 @@ import {
   Layers,
   LayoutList,
   type LucideIcon,
-  MessageSquare,
   Rocket,
   Smartphone,
   TabletSmartphone,
@@ -38,7 +37,6 @@ export const PLATFORMS: Option<Platform>[] = [
 export const MODULES: Option<Module>[] = [
   { id: "core", label: "User tracking", hint: "Know who your users are and what they do. Always included.", icon: Users },
   { id: "push", label: "Push notifications", hint: "Send messages to users' phones or browsers", icon: BellRing },
-  { id: "inapp", label: "In-app messages", hint: "Show pop-up messages inside the app", icon: MessageSquare },
   { id: "inbox_api", label: "Notification inbox", hint: "Keep a history of messages users received", icon: Inbox },
   { id: "inbox_ui", label: "Ready-made inbox screen", hint: "A built-in screen that shows the inbox", icon: LayoutList },
   { id: "visitor", label: "Guest users", hint: "Track people before they sign in", icon: UserRound },
@@ -52,9 +50,11 @@ export const ENVIRONMENTS: Option<Environment>[] = [
 ];
 
 export const REGIONS: Option<Region>[] = [
-  { id: "IN", label: "India", hint: "IN" },
-  { id: "US", label: "United States", hint: "US" },
-  { id: "ME", label: "Middle East", hint: "ME" },
+  { id: "IN_APAC", label: "IN / APAC", hint: "mapp-incrm.api.capillarytech.com" },
+  { id: "SEA", label: "SEA", hint: "mapp-seacrm.api.capillarytech.com" },
+  { id: "EU", label: "EU", hint: "mapp-eucrm.api.capillarytech.com" },
+  { id: "SG_APAC2", label: "Asia / SG / APAC2", hint: "mapp-sgcrm.api.capillarytech.com" },
+  { id: "NA", label: "North America", hint: "mapp-uscrm.api.capillarytech.com" },
 ];
 
 export const CUSTOMER_IDS: Option<CustomerIdType>[] = [

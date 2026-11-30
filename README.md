@@ -77,6 +77,7 @@ uv run python -m app.sync draft    # optional: AI-drafted edit suggestions for c
 uv run python -m app.sync update   # fetch, then update the guides by themselves: new versions, and changed steps/wording (Claude proposes exact edits, code checks them against the page, tests must pass)
 uv run python -m app.sync confirm  # after a person has read the automatic text updates
 uv run python -m app.sync watch    # what the daily schedule runs: check the docs; if they changed, Claude (your own sign-in) prepares an update on a branch
+uv run python -m app.sync clusters check   # Base URLs / region cards vs the Confluence cluster table (also part of `check`)
 uv run python -m app.sync review   # read the update that is waiting
 uv run python -m app.sync adopt    # merge the reviewed update into your branch (fast-forward, never pushes); `discard` throws it away
 uv run python -m app.sync install-schedule   # daily check at 09:00 on this Mac (macOS launchd); `uninstall-schedule` removes it

@@ -4,8 +4,8 @@ config_mode: direct
 sdk_package: com.capillarytech:hydra-core
 sdk_version: 1.10.6
 modules_covered: [core, inbox_api, inbox_ui, gamification]
-modules_missing: [inapp, visitor, multi_account]
-sources: ["Capillary developer docs (docs.capillarytech.com): gamification-android Option B and Game and CMS event payloads (updated 2026-11-23), android-sdk-getting-started (updated 2026-11-12), installing-sdk (updated 2026-11-12), set-up-source-account (updated 2026-11-12), in-app-messaging (updated 2026-11-12), configure-notification-center (updated 2026-11-12), sdk-initialisation (updated 2026-03-25), android-sdk-api-reference (updated 2026-03-25)", "Integration document _ Experience+ pp.100–112 (Hydra Android SDK Integration Guide, Without Firebase)"]
+modules_missing: [visitor, multi_account]
+sources: ["Capillary developer docs (docs.capillarytech.com): gamification-android Option B and Game and CMS event payloads (updated 2026-11-23), android-sdk-getting-started (updated 2026-11-12), installing-sdk (updated 2026-11-12), set-up-source-account (updated 2026-11-12), configure-notification-center (updated 2026-11-12), sdk-initialisation (updated 2026-03-25), android-sdk-api-reference (updated 2026-03-25)", "Integration document _ Experience+ pp.100–112 (Hydra Android SDK Integration Guide, Without Firebase)"]
 owner: TBD
 last_verified: null
 review_status: draft   # drafted from the source docs; not yet SME-verified
@@ -20,7 +20,6 @@ The app doesn't use Firebase: all values come from Capillary and are passed in c
 | Core (install, init, sign-in/up/update/out, behavioural events) | Documented (steps 1–8) |
 | Gamification (automatic campaigns, Banner, Embed, Loyalty, screen tracking) | Documented (steps 9–10, Modules) |
 | Inbox (`hydra-inbox-core`, `hydra-inbox-ui`) | Documented (Modules › Inbox); see the Gap there |
-| In-App (`hydra-inapp`) | Dependency listed, but the In-App page requires the push module (Modules › In-App) |
 | Push | **Not available in this mode.** Needs Firebase (`android/firebase.md`). |
 | Visitor, multi-account | Not documented |
 
@@ -125,9 +124,6 @@ dependencies {
     // Hydra Core (required)
     implementation "com.capillarytech:hydra-core:{{sdk_version}}"
 
-    // In-app messaging (optional)
-    implementation "com.capillarytech:hydra-inapp:{{sdk_version}}"
-
     // Inbox / Notification Center (optional)
     implementation "com.capillarytech:hydra-inbox-core:{{sdk_version}}"
     implementation "com.capillarytech:hydra-inbox-ui:{{sdk_version}}"
@@ -142,9 +138,6 @@ dependencies {
 dependencies {
     // Hydra Core (required)
     implementation("com.capillarytech:hydra-core:{{sdk_version}}")
-
-    // In-app messaging (optional)
-    implementation("com.capillarytech:hydra-inapp:{{sdk_version}}")
 
     // Inbox / Notification Center (optional)
     implementation("com.capillarytech:hydra-inbox-core:{{sdk_version}}")
@@ -403,11 +396,6 @@ if (hydraAPI != null) {
 ### Push
 Not available in this mode. Adding push later needs the `hydra-pushbase` and `hydra-firebase` modules plus Firebase dependencies and `google-services.json`, following the standard (Firebase) integration guide: see `android/firebase.md`.
 
-### In-App
-Add `hydra-inapp` (step 3). The In-App page (in-app-messaging) says the feature is available from Capillary SDK 1.4.0 and supports the Header, Footer, Popup and Interstitial layouts. Its configuration (`InAppConfig`, the mandatory click listener, `triggerInAppOnLaunch`) is in `android/firebase.md` › Modules › In-App.
-
-> ⚠️ Gap: the In-App page (in-app-messaging) says Hydra delivers in-app messages through its push mechanism, so the app must already have Hydra's push module integrated; push isn't available in this mode, yet this mode's guide lists `hydra-inapp` as optional. Ask a Capillary engineer whether In-App works without Firebase.
-
 ### Inbox
 The Notification Center lists the push notifications the user has received.
 
@@ -562,7 +550,7 @@ Expected result: Floating Button, Bottom Sheet and Popup campaigns appear automa
 - `setCapToken(...)` called (required for Loyalty View).
 - No Google Services plugin, Firebase dependencies or `google-services.json`.
 
-**Optional:** `hydra-inapp`; `hydra-inbox-core` + `hydra-inbox-ui`; Banner, Embed (bound with `bindEmbedView()`), Loyalty views; CI/CD generates `github.properties` from secrets.
+**Optional:** `hydra-inbox-core` + `hydra-inbox-ui`; Banner, Embed (bound with `bindEmbedView()`), Loyalty views; CI/CD generates `github.properties` from secrets.
 
 > ⚠️ Correction: ✅ Use `HydraConfig.Builder` (`.gamificationWriteKey()`, `.gamificationRegion()`, `.gamificationBaseUrl()`, step 4) for the gamification values. ❌ Don't use `hydra_gamification_key` / `hydra_gamification_region` / `hydra_gamification_base_url` Remote Config keys in this mode (Option B checklist in gamification-android, and Integration document p.111). *Pending SME confirmation.*
 

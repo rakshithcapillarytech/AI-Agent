@@ -1,0 +1,35 @@
+source: https://capillarytech.atlassian.net/wiki/spaces/CAM/pages/4681367622/Hydra+API+endPoint+and+SSL+Key+for+various+clusters
+checked_on: '2026-11-30'
+note: Copied from the Confluence page by `python -m app.sync clusters update`. SSL
+  keys are kept only as SHA-256 fingerprints.
+clusters:
+- id: IN_APAC
+  label: IN / APAC
+  base_url: https://mapp-incrm.api.capillarytech.com/
+  ssl_key_sha256: c9c51dc883ed9c05babf55165b9e9f4e0bcf34f2bee96cdd4e3f25f369003f23
+  expires: '2027-03-28'
+  reminder: '2027-03-18'
+- id: SEA
+  label: SEA
+  base_url: https://mapp-seacrm.api.capillarytech.com/
+  ssl_key_sha256: 5c31b035e91eff48dc0c8b1b16f9f247899a797579c5d9ee63f5af74747b33bb
+  expires: '2027-01-29'
+  reminder: '2027-01-19'
+- id: EU
+  label: EU
+  base_url: https://mapp-eucrm.api.capillarytech.com/
+  ssl_key_sha256: c9c51dc883ed9c05babf55165b9e9f4e0bcf34f2bee96cdd4e3f25f369003f23
+  expires: '2027-03-28'
+  reminder: '2027-03-18'
+- id: SG_APAC2
+  label: Asia/SG/APAC2
+  base_url: https://mapp-sgcrm.api.capillarytech.com/
+  ssl_key_sha256: c9c51dc883ed9c05babf55165b9e9f4e0bcf34f2bee96cdd4e3f25f369003f23
+  expires: '2027-03-28'
+  reminder: '2027-03-18'
+- id: NA
+  label: North America
+  base_url: https://mapp-uscrm.api.capillarytech.com/
+  ssl_key_sha256: 4dd049ef5229487c27f40fa3c781cb9122287e98969b7cc92fa0141fba2e20e2
+  expires: '2027-01-29'
+  reminder: '2025-12-30'

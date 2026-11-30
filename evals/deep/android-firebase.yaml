@@ -251,22 +251,6 @@
         want: "yes"
   source: android/firebase.md › Steps › 13
 
-- id: android-firebase-inapp-never-shows-config-gap
-  profile: android/firebase
-  category: gap
-  question: >-
-    In-app messages never show, though we added hydra-inapp and registered a click listener. Also,
-    how exactly do we hand our InAppConfig fallback image to HydraConfig.Builder?
-  expect:
-    judge:
-      - q: "Does the answer say the push module must already be integrated because in-app messages are delivered through Hydra's push mechanism?"
-        want: "yes"
-      - q: "Does the answer state a specific HydraConfig.Builder method for passing InAppConfig as documented fact?"
-        want: "no"
-      - q: "Does the answer say how InAppConfig is passed isn't documented / suggest asking a Capillary engineer?"
-        want: "yes"
-  source: android/firebase.md › Modules › In-App (Gap) and Known Issues
-
 - id: android-firebase-inbox-ui-images
   profile: android/firebase
   category: inbox

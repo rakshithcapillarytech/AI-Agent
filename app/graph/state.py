@@ -7,14 +7,26 @@ without custom type registration; validate with the Pydantic models when reading
 from typing import Literal
 
 from langgraph.graph import MessagesState
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 Phase = Literal["discovery", "prerequisites", "integration", "verification", "done"]
 Platform = Literal["android", "ios", "react-native", "flutter", "web"]
 ConfigMode = Literal["firebase", "direct"]
-Module = Literal[
-    "core", "push", "inapp", "inbox_api", "inbox_ui", "visitor", "gamification", "multi_account"
-]
+Module = Literal["core", "push", "inbox_api", "inbox_ui", "visitor", "gamification", "multi_account"]
+# The Capillary cluster the client's org lives on. It decides the Hydra endpoint and SSL key (knowledge_base/_shared/prerequisites.md).
+Region = Literal["IN_APAC", "SEA", "EU", "SG_APAC2", "NA"]
+REGION_LABELS = {"IN_APAC": "IN / APAC", "SEA": "SEA", "EU": "EU", "SG_APAC2": "Asia / SG / APAC2", "NA": "North America"}
+# The portal used to ask for IN / US / ME. IN and US are the same places as these clusters; ME has no cluster, so it is asked again.
+LEGACY_REGIONS = {"IN": "IN_APAC", "US": "NA"}
+
+
+def normalize_region(value):
+    """A region value as the portal now understands it: old IN / US become their cluster, anything unknown (ME) becomes None."""
+    value = LEGACY_REGIONS.get(value, value)
+    return value if value in REGION_LABELS else None
+
+
+RETIRED_MODULES = {"inapp"}  # no longer offered; profiles saved earlier may still list them
 
 
 class PlatformDetails(BaseModel):
@@ -31,11 +43,24 @@ class IntegrationProfile(BaseModel):
     platforms: list[PlatformDetails] = []
     modules: list[Module] = []
     environment: Literal["uat", "production"] | None = None
-    region: Literal["IN", "US", "ME"] | None = None
+    region: Region | None = None
     customer_id_type: Literal["mobile", "email", "externalId", "InTouchUserId", "FCMToken"] | None = None
     contacts: list[str] = []
     go_live_date: str | None = None
     confirmed: bool = False
+
+    @field_validator("region", mode="before")
+    @classmethod
+    def _old_region_values(cls, value):
+        return normalize_region(value) if value is not None else None
+
+    @field_validator("modules", mode="before")
+    @classmethod
+    def _drop_retired_modules(cls, value):
+        """Onboardings saved before a feature was removed still load: the removed feature is simply left out."""
+        if isinstance(value, list):
+            return [m for m in value if m not in RETIRED_MODULES]
+        return value
 
     def missing_required(self) -> list[str]:
         missing = []

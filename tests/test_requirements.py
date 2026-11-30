@@ -11,7 +11,7 @@ from app.rules.requirements import build_prerequisites, load_requirements
 KB = Path(__file__).parent.parent / "knowledge_base"
 PLATFORMS = ["android", "ios", "react-native", "flutter", "web"]
 MODES = ["firebase", "direct"]
-ALL_MODULES = ["push", "inapp", "inbox_api", "inbox_ui", "visitor", "gamification", "multi_account"]
+ALL_MODULES = ["push", "inbox_api", "inbox_ui", "visitor", "gamification", "multi_account"]
 
 
 def ids(rows):

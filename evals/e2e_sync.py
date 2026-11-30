@@ -168,7 +168,7 @@ def kit(clone: Path, platform: str = "android", mode: str = "firebase") -> str:
         "import sys; sys.path.insert(0, '.')\n"
         "from app.config import get_settings\nfrom app.graph.state import IntegrationProfile\nfrom app.kb.guide import build_guide\n"
         f"p = IntegrationProfile.model_validate({{'company': 'E2E', 'platforms': [{{'platform': '{platform}', 'config_mode': '{mode}'}}],"
-        "'modules': ['core'], 'environment': 'uat', 'region': 'IN', 'customer_id_type': 'mobile', 'confirmed': True})\n"
+        "'modules': ['core'], 'environment': 'uat', 'region': 'IN_APAC', 'customer_id_type': 'mobile', 'confirmed': True})\n"
         "print(build_guide(p, get_settings().knowledge_base_dir))\n"
     )
     return subprocess.run([sys.executable, "-c", code], cwd=clone, capture_output=True, text=True, check=True).stdout
@@ -225,6 +225,7 @@ def s2_partial_bump(work: Path, server: DocsServer, quick: bool) -> Scenario:
     """Only the Android pages move to the new version; iOS and Web still say the old one."""
     s = Scenario("2. Version bump on the Android pages only (other platforms must not change)")
     clone = make_clone(work, "s2", server)
+    other_before = {g: sdk_version(clone, g) for g in ("ios/direct.md", "ios/firebase.md", "web/direct.md", "web/firebase.md")}
     android = set(load_config(clone / "knowledge_base").guides["android/direct.md"])
     pages = [p for p in version_pages(server) if p in android]
     bump(server, pages)
@@ -232,7 +233,7 @@ def s2_partial_bump(work: Path, server: DocsServer, quick: bool) -> Scenario:
     s.check("merged", result.status == "merged", f"{result.status}: {result.detail} {[(g.name, g.ok) for g in result.gate]}")
     s.check("only the Android pages were updated", {a["slug"] for a in result.applied} == set(pages), str([a["slug"] for a in result.applied]))
     s.check("Android guides moved to 1.10.7", sdk_version(clone, "android/direct.md") == "1.10.7" and sdk_version(clone, "android/firebase.md") == "1.10.7")
-    s.check("iOS and Web guides were left on 1.10.6", sdk_version(clone, "ios/direct.md") == "1.10.6" and sdk_version(clone, "web/direct.md") == "1.10.6")
+    s.check("iOS and Web guides were left as they were", {g: sdk_version(clone, g) for g in other_before} == other_before)
     s.check("the checks passed", result.gate and all(g.ok for g in result.gate), str([(g.name, g.detail[-200:]) for g in result.gate if not g.ok]))
     st = kb_status(clone)
     s.check("nothing left to review, every key fact holds", st["changed"] == [] and st["anchors"]["failing"] == [], str(st["anchors"]["failing"]))
@@ -243,12 +244,13 @@ def s3_mixed_change_blocks_the_update(work: Path, server: DocsServer, quick: boo
     """The version moves everywhere, but one page also gains new text. A person must look; nothing unsafe goes live."""
     s = Scenario("3. Version bump plus a new paragraph on one page (guides must stay as they were)")
     clone = make_clone(work, "s3", server)
+    before = {g: sdk_version(clone, g) for g in ("android/direct.md", "ios/direct.md", "web/direct.md")}
     bump(server, version_pages(server))
     server.edit("installing-sdk", lambda t: t + "\n\n## 5. A new mandatory step\n\nRun `gradle verifyHydra` before building.\n")
     result = propose(clone, clone / "knowledge_base", merge=True, gate_fn=gate_for(quick))
     s.check("the mixed page is left for a person", "installing-sdk" in result.needs_person, str(result.needs_person))
     s.check("the checks refused the half-update", result.applied == [] and any(not g.ok for g in result.gate), str([(g.name, g.ok) for g in result.gate]))
-    s.check("the guides still say 1.10.6 (nothing was published)", sdk_version(clone, "android/direct.md") == "1.10.6" and sdk_version(clone, "web/direct.md") == "1.10.6")
+    s.check("the guides still say what they said (nothing was published)", {g: sdk_version(clone, g) for g in before} == before and sdk_version(clone, "android/direct.md") != "1.10.7")
     st = kb_status(clone)
     s.check("the changed pages are flagged for review", "installing-sdk" in [c["slug"] for c in st["changed"]], str([c["slug"] for c in st["changed"]]))
     text = kit(clone)
@@ -314,6 +316,7 @@ def s7_outages_and_rate_limits(work: Path, server: DocsServer, quick: bool) -> S
     s = Scenario("7. The site is down, rate-limits us, or one page keeps failing")
     clone = make_clone(work, "s7", server)
     before = (clone / SNAPSHOT / "manifest.json").read_text()
+    total = len([p for p in (clone / SNAPSHOT / "pages").glob("*.md")])  # however many pages the snapshot has
     server.down = True
     result = propose(clone, clone / "knowledge_base", merge=True, gate_fn=gate_for(quick))
     s.check("a dead site is reported as fetch-failed", result.status == "fetch-failed", result.status)
@@ -322,14 +325,14 @@ def s7_outages_and_rate_limits(work: Path, server: DocsServer, quick: bool) -> S
     server.down, server.hits = False, []
     server.throttle = 4  # HTTP 429 on the next four requests; the real client must back off and retry
     run = run_and_report(clone / "knowledge_base")
-    s.check("HTTP 429 is retried until it works", run.ok and run.fetched >= 59, f"fetched={run.fetched} failed={run.failed}")
-    s.check("the throttled requests were really repeated", len(server.hits) >= 59 + 4, f"{len(server.hits)} requests")
+    s.check("HTTP 429 is retried until it works", run.ok and run.fetched >= total, f"fetched={run.fetched} failed={run.failed}")
+    s.check("the throttled requests were really repeated", len(server.hits) >= total + 4, f"{len(server.hits)} requests")
 
     server.hits, server.broken = [], {"flutter-sdk-install"}
     server.edit("flutter-sdk-install", lambda t: t + "\nnew text\n")
     run = run_and_report(clone / "knowledge_base")
     s.check("a page that keeps failing is reported by name", list(run.failed) == ["flutter-sdk-install"], str(run.failed))
-    s.check("its old snapshot is kept and everything else was still fetched", "new text" not in (clone / SNAPSHOT / "pages" / "flutter-sdk-install.md").read_text() and run.fetched >= 58)
+    s.check("its old snapshot is kept and everything else was still fetched", "new text" not in (clone / SNAPSHOT / "pages" / "flutter-sdk-install.md").read_text() and run.fetched >= total - 1)
     return s
 
 

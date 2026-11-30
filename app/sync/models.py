@@ -12,6 +12,7 @@ SNAPSHOT_SUBDIR = "source"  # knowledge_base/source/<source name>/
 
 class FollowConfig(BaseModel):
     slug_patterns: list[str] = Field(default_factory=list)
+    skip_patterns: list[str] = Field(default_factory=list)  # pages we deliberately don't use: never mirrored, even if listed
     max_extra_pages: int = 40
 
 
@@ -35,6 +36,7 @@ class AutoUpdateConfig(BaseModel):
             "knowledge_base/REVIEW.md",
             "knowledge_base/README.md",
             "knowledge_base/anchors.yaml",
+            "knowledge_base/clusters.yaml",
             "evals/results",
         ]
     )

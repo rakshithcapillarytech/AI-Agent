@@ -27,7 +27,7 @@ async def test_discovery_to_prerequisites():
                             "platforms": [{"platform": "flutter", "config_mode": "firebase"}],
                             "modules": ["core", "push", "gamification"],
                             "environment": "uat",
-                            "region": "IN",
+                            "region": "IN_APAC",
                             "customer_id_type": "mobile",
                         }
                     },
@@ -66,7 +66,7 @@ async def test_prerequisites_checklist_to_integration():
         platforms=[{"platform": "android", "config_mode": "direct"}],
         modules=["core"],
         environment="uat",
-        region="IN",
+        region="IN_APAC",
         customer_id_type="mobile",
     )
     model = ScriptedModel(

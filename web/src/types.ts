@@ -5,7 +5,6 @@ export type ConfigMode = "firebase" | "direct";
 export type Module =
   | "core"
   | "push"
-  | "inapp"
   | "inbox_api"
   | "inbox_ui"
   | "visitor"
@@ -13,7 +12,7 @@ export type Module =
   | "multi_account";
 export type Phase = "discovery" | "prerequisites" | "integration" | "verification" | "done";
 export type Environment = "uat" | "production";
-export type Region = "IN" | "US" | "ME";
+export type Region = "IN_APAC" | "SEA" | "EU" | "SG_APAC2" | "NA";
 export type CustomerIdType = "mobile" | "email" | "externalId" | "InTouchUserId" | "FCMToken";
 
 export interface PlatformDetails {

@@ -15,8 +15,8 @@ def test_platform_details_accumulate_across_updates():
 
 
 def test_any_update_clears_confirmation():
-    confirmed = IntegrationProfile(region="IN", confirmed=True)
-    assert merge_profile(confirmed, ProfileUpdate(region="US")).confirmed is False
+    confirmed = IntegrationProfile(region="IN_APAC", confirmed=True)
+    assert merge_profile(confirmed, ProfileUpdate(region="NA")).confirmed is False
 
 
 def test_missing_required_lists_gaps():
@@ -31,8 +31,8 @@ def test_missing_required_lists_gaps():
 
 def test_restating_known_facts_keeps_confirmation():
     confirmed = IntegrationProfile(
-        platforms=[{"platform": "flutter", "config_mode": "firebase"}], region="IN", confirmed=True
+        platforms=[{"platform": "flutter", "config_mode": "firebase"}], region="IN_APAC", confirmed=True
     )
-    restated = merge_profile(confirmed, ProfileUpdate(platforms=[{"platform": "flutter"}], region="IN"))
+    restated = merge_profile(confirmed, ProfileUpdate(platforms=[{"platform": "flutter"}], region="IN_APAC"))
     assert restated.confirmed is True
     assert restated.platforms[0].config_mode == "firebase"

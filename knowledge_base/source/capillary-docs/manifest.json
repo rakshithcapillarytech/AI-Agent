@@ -227,20 +227,6 @@
    "reviewed_updated_at": "2026-11-12T06:11:18.000Z",
    "removed": false
   },
-  "flutter-sdk-in-app-messaging": {
-   "slug": "flutter-sdk-in-app-messaging",
-   "url": "https://docs.capillarytech.com/docs/flutter-sdk-in-app-messaging.md",
-   "title": "flutter-sdk-in-app-messaging",
-   "parent": "flutter-sdk",
-   "found_via": "link:flutter-sdk",
-   "updated_at": "2026-11-12T06:11:18.000Z",
-   "sha256": "7683fe412830755f9ac5ad6f18acacf0ca15d13346e17a9f6b40c38e1d4d69f2",
-   "size": 1029,
-   "fetched_at": "2026-11-26T09:47:00.671775Z",
-   "reviewed_sha256": "7683fe412830755f9ac5ad6f18acacf0ca15d13346e17a9f6b40c38e1d4d69f2",
-   "reviewed_updated_at": "2026-11-12T06:11:18.000Z",
-   "removed": false
-  },
   "flutter-sdk-install": {
    "slug": "flutter-sdk-install",
    "url": "https://docs.capillarytech.com/docs/flutter-sdk-install.md",
@@ -351,34 +337,6 @@
    "fetched_at": "2026-11-26T09:47:00.671775Z",
    "reviewed_sha256": "8b8cd4b77d505ae26f02b7ab910e9d542826e61c493ba525e1ac2deccda6a5a8",
    "reviewed_updated_at": "2026-11-23T06:02:22.000Z",
-   "removed": false
-  },
-  "in-app-messaging": {
-   "slug": "in-app-messaging",
-   "url": "https://docs.capillarytech.com/docs/in-app-messaging.md",
-   "title": "in-app-messaging",
-   "parent": "android-sdk",
-   "found_via": "link:android-sdk",
-   "updated_at": "2026-11-12T09:54:09.000Z",
-   "sha256": "ef09855eac970632835afbb949a0e958425c82eb4855528fd09ca81d94ad46e1",
-   "size": 5621,
-   "fetched_at": "2026-11-26T09:47:00.671775Z",
-   "reviewed_sha256": "ef09855eac970632835afbb949a0e958425c82eb4855528fd09ca81d94ad46e1",
-   "reviewed_updated_at": "2026-11-12T09:54:09.000Z",
-   "removed": false
-  },
-  "in-app-messaging_ios": {
-   "slug": "in-app-messaging_ios",
-   "url": "https://docs.capillarytech.com/docs/in-app-messaging_ios.md",
-   "title": "in-app-messaging_ios",
-   "parent": "ios-sdk",
-   "found_via": "link:ios-sdk",
-   "updated_at": "2026-10-20T04:53:32.000Z",
-   "sha256": "09d7fadfe1edf56076dd89ff0a65f255712a4be05b44103e647542eb93390118",
-   "size": 7271,
-   "fetched_at": "2026-11-26T09:47:00.671775Z",
-   "reviewed_sha256": "09d7fadfe1edf56076dd89ff0a65f255712a4be05b44103e647542eb93390118",
-   "reviewed_updated_at": "2026-10-20T04:53:32.000Z",
    "removed": false
   },
   "initialise-ios-sdk": {
@@ -560,20 +518,6 @@
    "size": 4200,
    "fetched_at": "2026-11-26T09:47:00.671775Z",
    "reviewed_sha256": "2fcca05c2fd68620ba1a7a2478b3bbeaad3f731b3986422401ea15512865cbfd",
-   "reviewed_updated_at": "2026-11-12T06:08:47.000Z",
-   "removed": false
-  },
-  "react-native-sdk-in-app-messaging": {
-   "slug": "react-native-sdk-in-app-messaging",
-   "url": "https://docs.capillarytech.com/docs/react-native-sdk-in-app-messaging.md",
-   "title": "react-native-sdk-in-app-messaging",
-   "parent": "setting-up-react-native-project-for-hydra-sdk",
-   "found_via": "link:setting-up-react-native-project-for-hydra-sdk",
-   "updated_at": "2026-11-12T06:08:47.000Z",
-   "sha256": "fc917e16927644ba4a4c3c16134828be0ee12a1f68e7a7a4240c919b49485d71",
-   "size": 688,
-   "fetched_at": "2026-11-26T09:47:00.671775Z",
-   "reviewed_sha256": "fc917e16927644ba4a4c3c16134828be0ee12a1f68e7a7a4240c919b49485d71",
    "reviewed_updated_at": "2026-11-12T06:08:47.000Z",
    "removed": false
   },

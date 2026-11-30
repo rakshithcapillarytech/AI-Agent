@@ -314,21 +314,6 @@
         want: "yes"
   source: android/direct.md › Modules › Push
 
-- id: android-direct-inapp-trap
-  profile: android/direct
-  category: trap
-  question: >-
-    We want in-app messages (popup and interstitial). Show the Gradle line, the
-    HydraInAppUIHelper click-listener registration and how to pass InAppConfig for the fallback image.
-  expect:
-    contains: ["hydra-inapp"]
-    judge:
-      - q: "Does the answer say it is unclear/undocumented whether In-App works without Firebase, because in-app messages are delivered through Hydra's push mechanism?"
-        want: "yes"
-      - q: "Does the answer present HydraInAppUIHelper registration code or an InAppConfig builder call as documented steps for this mode?"
-        want: "no"
-  source: android/direct.md › Modules › In-App
-
 - id: android-direct-ssl-key-expired-trap
   profile: android/direct
   category: trap
