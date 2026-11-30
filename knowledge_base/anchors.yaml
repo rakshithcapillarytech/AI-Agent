@@ -186,10 +186,10 @@ anchors:
 
   # ── Web ──────────────────────────────────────────────────────────────────────────────────
   - id: web-sdk-version
-    fact: Web SDK version 1.10.6
+    fact: Web SDK version 1.10.7
     page: web-sdk-getting-started
-    text: "1.10.6"
-    guide_text: "sdk_version: 1.10.6"
+    text: "1.10.7"
+    guide_text: "sdk_version: 1.10.7"
     used_in: [web/direct.md, web/firebase.md]
   - id: web-package
     fact: The Web package is cap-hydra-web-sdk

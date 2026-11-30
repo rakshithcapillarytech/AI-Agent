@@ -807,11 +807,11 @@
   question: >-
     Which exact Hydra Web SDK version should we pin in package.json?
   expect:
-    contains: ["1.10.6"]
+    contains: ["1.10.7"]
     judge:
-      - q: "Does the answer say the docs state SDK version 1.10.6 (getting started) while installs default to the latest release (@latest, or @beta for pre-release testing)?"
+      - q: "Does the answer say the docs state SDK version 1.10.7 (getting started) while installs default to the latest release (@latest, or @beta for pre-release testing)?"
         want: "yes"
-      - q: "Does the answer state as fact that 1.10.6 is the minimum supported version?"
+      - q: "Does the answer state as fact that 1.10.7 is the minimum supported version?"
         want: "no"
   source: web/direct.md › Requirements and front-matter sdk_version
 

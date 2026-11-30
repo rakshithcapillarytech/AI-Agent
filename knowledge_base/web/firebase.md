@@ -2,7 +2,7 @@
 platform: web
 config_mode: firebase
 sdk_package: cap-hydra-web-sdk
-sdk_version: 1.10.6   # stated by web-sdk-getting-started (2026-11-17); the docs don't say if it is a minimum or just current, so install stays unpinned: `@latest` (default) or `@beta` (web-sdk-install). The 2024 gamification guide's minimum was 1.1.0-beta.20260619085241 via `@beta` (p.8)
+sdk_version: 1.10.7   # stated by web-sdk-getting-started (2026-11-17); the docs don't say if it is a minimum or just current, so install stays unpinned: `@latest` (default) or `@beta` (web-sdk-install). The 2024 gamification guide's minimum was 1.1.0-beta.20260619085241 via `@beta` (p.8)
 modules_covered: [core, push, visitor, gamification]
 modules_missing: [inapp, inbox_api, inbox_ui, multi_account]
 sources: ["Integration document _ Experience+ pp.7–12 (Gamification WebSDK Integration Guide)", "Integration document _ Experience+ pp.13–24 (Hydra WEB SDK Integration Runbook)", "Capillary developer docs (docs.capillarytech.com): web-sdk (2026-08-18); web-sdk-getting-started, web-sdk-install, web-sdk-initialisation, configure-firebase-web, push-notification-web, web-sdk-api-reference, web-sdk-troubleshooting, prerequisites (2026-11-17); gamification-web, web-sdk-ai-integration-guide (2026-11-23)"]
@@ -28,7 +28,7 @@ review_status: draft   # drafted from the source docs; not yet SME-verified
 - The client's own Firebase project with a web app and Remote Config (steps 1–4).
 - Push only: the Firebase JS SDK (`firebase`) in your project; the Web SDK never installs or bundles Firebase.
 - Browsers: the minimums below are the push-notification-web "Browser Support Matrix" (Push Notifications column: Supported). web-sdk-getting-started points to that matrix under "Browser support" for the SDK as a whole, and web-sdk-ai-integration-guide lists the same numbers as "Full support", so they may be the SDK's general minimums rather than push-only (unconfirmed; see the Gap below). Push also needs Service Worker and Push API support. **Internet Explorer is not supported.**
-- SDK version: web-sdk-getting-started states `1.10.6` ("SDK version", 2026-11-17). Install stays unpinned (`@latest` default, or `@beta`; step 5).
+- SDK version: web-sdk-getting-started states `1.10.7` ("SDK version", 2026-11-17). Install stays unpinned (`@latest` default, or `@beta`; step 5).
 
 | Browser | Minimum version (push) |
 |---|---|
@@ -870,7 +870,7 @@ Part of `cap-hydra-web-sdk`; no extra package. Opt-in: put **all three** `gamifi
 
 > ⚠️ Correction: ✅ Use all three `gamificationWriteKey`, `gamificationRegion`, `gamificationBaseUrl` together (web-sdk-initialisation, configure-firebase-web, gamification-web). ❌ Don't treat `gamificationBaseUrl` as optional (Integration document p.9). *Pending SME confirmation.*
 
-> ⚠️ Gap: the 2024 gamification guide required `cap-hydra-web-sdk` 1.1.0-beta.20260619085241 or later via `@beta` (p.8). web-sdk-getting-started now states SDK version `1.10.6` but doesn't say whether that is a minimum or just the current release, and gamification-web names no minimum version or channel. `@latest` is higher than the old minimum. Ask a Capillary engineer.
+> ⚠️ Gap: the 2024 gamification guide required `cap-hydra-web-sdk` 1.1.0-beta.20260619085241 or later via `@beta` (p.8). web-sdk-getting-started now states SDK version `1.10.7` but doesn't say whether that is a minimum or just the current release, and gamification-web names no minimum version or channel. `@latest` is higher than the old minimum. Ask a Capillary engineer.
 
 **Containers** (all set in the dashboard):
 
