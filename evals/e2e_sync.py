@@ -472,7 +472,7 @@ def s11_the_watcher_prepares_a_reviewable_update(work: Path, server: DocsServer,
     bump(server, version_pages(server))  # the version moves everywhere it appears, as a real release would
     notes: list[tuple[str, str]] = []
     before = git(clone, "rev-parse", "HEAD").strip()
-    result = w.watch(clone, home=home, notify=lambda t, m: notes.append((t, m)), gate_fn=gate_for(quick))
+    result = w.watch(clone, home=home, notify=lambda t, m, p=None: notes.append((t, m)), gate_fn=gate_for(quick))
     print(f"     (watcher) status={result.status}; flagged={result.flagged}; checks={[(c['name'], c['ok']) for c in result.checks]}", flush=True)
     for c in result.checks:
         if not c["ok"]:

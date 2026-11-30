@@ -76,7 +76,7 @@ class WatchResult:
 Updater = Callable[[Path], UpdateOutcome]  # runs the value update in the worktree
 Flagged = Callable[[Path], list[str]]  # pages still marked "changed since review" in the worktree
 Claude = Callable[[Path, str], str]  # (worktree, prompt) -> Claude's final reply
-Notifier = Callable[[str, str], None]
+Notifier = Callable[[str, str, str | None], None]  # (title, message, path of the review summary or None)
 
 
 def watch_home() -> Path:
@@ -123,10 +123,21 @@ def claude_session(worktree: Path, prompt: str) -> str:
     return done.stdout.strip()
 
 
-def mac_notification(title: str, message: str) -> None:
-    """A macOS notification; silently nothing elsewhere. The text is passed as arguments, never built into the script."""
-    script = "on run argv\ndisplay notification (item 2 of argv) with title (item 1 of argv)\nend run"
-    subprocess.run(["osascript", "-e", script, title, message], capture_output=True, check=False)
+_NOTIFY = "on run argv\ndisplay notification (item 2 of argv) with title (item 1 of argv)\nend run"
+# A dialog stays on screen until someone answers it, so it works when banners are switched off. "Open summary" opens the review file.
+_DIALOG = """on run argv
+  set r to display dialog (item 2 of argv) with title (item 1 of argv) buttons {"Later", "Open summary"} default button "Open summary" giving up after 86400
+  if button returned of r is "Open summary" then do shell script "open " & quoted form of (item 3 of argv)
+end run"""
+
+
+def mac_notification(title: str, message: str, summary: str | None = None) -> None:
+    """Tell a person on macOS: a notification (quiet, may be hidden by settings) and, when there is a summary to read, a dialog
+    that waits for an answer. Text is passed as arguments, never built into the script. Does nothing on other systems."""
+    subprocess.run(["osascript", "-e", _NOTIFY, title, message], capture_output=True, check=False)
+    if summary:
+        # not waited for: the watcher finishes while the dialog stays up
+        subprocess.Popen(["osascript", "-e", _DIALOG, title, message, summary], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 # ── the run ────────────────────────────────────────────────────────────────────────────────────────
@@ -203,7 +214,7 @@ def _run(repo_root, home, updater, flagged, claude, gate_fn, notify, now) -> Wat
         if outcome.status == "nothing":
             return drop("no-change", "the online docs match what was last reviewed")
         if outcome.status == "fetch-failed":
-            notify("Docs watch", "Couldn't read Capillary's docs this time; it will try again.")
+            notify("Docs watch", "Couldn't read Capillary's docs this time; it will try again.", None)
             return drop("fetch-failed", outcome.detail)
 
         pages = flagged(worktree)
@@ -223,7 +234,7 @@ def _run(repo_root, home, updater, flagged, claude, gate_fn, notify, now) -> Wat
         result.detail = session_note
         result.summary = str(_write_summary(home, worktree, base, result, stamp))
         (home / "pending.json").write_text(json.dumps({**asdict(result), "base": base}, indent=1) + "\n")
-        notify(*_message(result))
+        notify(*_message(result), result.summary)
         return result
     except Exception:
         _git(repo_root, "worktree", "remove", "--force", str(worktree), check=False)

@@ -61,7 +61,7 @@ def world(tmp_path):
     w.repo, w.kb, w.site, w.home, w.notes, w.claude_calls = repo, kb, site, tmp_path / "home", notes, claude_calls
     w.updater, w.flagged = updater, flagged
     w.run = lambda claude=None, gate=ok_gate, **kw: watch(
-        repo, home=w.home, updater=kw.get("updater", updater), flagged=flagged, claude=claude or (lambda wt, p: ""), gate_fn=gate, notify=lambda t, m: notes.append((t, m))
+        repo, home=w.home, updater=kw.get("updater", updater), flagged=flagged, claude=claude or (lambda wt, p: ""), gate_fn=gate, notify=lambda t, m, p=None: notes.append((t, m))
     )
     return w
 
@@ -194,3 +194,17 @@ def test_the_session_is_restricted_and_the_schedule_is_daily(tmp_path):
     job = plist(tmp_path, hour=7, minute=30)
     assert "app.sync" in job and "<string>watch</string>" in job and f"<string>{tmp_path}</string>" in job
     assert "<integer>7</integer>" in job and "<integer>30</integer>" in job and "com.hydra.docs-watch" in job
+
+
+def test_a_person_is_told_by_notification_and_by_a_dialog_that_stays_up(monkeypatch):
+    from app.sync import watch as w
+
+    ran, started = [], []
+    monkeypatch.setattr(w.subprocess, "run", lambda cmd, **kw: ran.append(cmd))
+    monkeypatch.setattr(w.subprocess, "Popen", lambda cmd, **kw: started.append((cmd, kw)))
+    w.mac_notification("Title", "It's ready", None)
+    assert len(ran) == 1 and started == []  # no summary, so just the quiet notification
+    w.mac_notification("Title", "It's ready", "/runs/x.md")
+    cmd, kw = started[0]
+    assert cmd[-3:] == ["Title", "It's ready", "/runs/x.md"] and kw["start_new_session"] and "Open summary" in cmd[2]
+    assert "It's ready" not in cmd[2]  # the text travels as an argument, never inside the script
