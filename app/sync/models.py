@@ -39,6 +39,9 @@ class AutoUpdateConfig(BaseModel):
         ]
     )
     min_value_length: int = 3
+    # changes to steps and wording: a model proposes exact edits, code checks them against the page, the usual checks run
+    text_changes: bool = True
+    max_text_edits_per_page: int = 12
 
 
 class SyncConfig(BaseModel):

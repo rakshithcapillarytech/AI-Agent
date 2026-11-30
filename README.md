@@ -74,7 +74,12 @@ uv run python -m app.sync status   # what changed, which guides and key facts ne
 uv run python -m app.sync check    # the key facts only (exit 1 if any fail): good for CI
 uv run python -m app.sync accept --all   # after updating the guides: these pages are now reviewed
 uv run python -m app.sync draft    # optional: AI-drafted edit suggestions for changed pages (never applied)
-uv run python -m app.sync update   # fetch, then update the guides by themselves where only a version-like value changed
+uv run python -m app.sync update   # fetch, then update the guides by themselves: new versions, and changed steps/wording (Claude proposes exact edits, code checks them against the page, tests must pass)
+uv run python -m app.sync confirm  # after a person has read the automatic text updates
+uv run python -m app.sync watch    # what the daily schedule runs: check the docs; if they changed, Claude (your own sign-in) prepares an update on a branch
+uv run python -m app.sync review   # read the update that is waiting
+uv run python -m app.sync adopt    # merge the reviewed update into your branch (fast-forward, never pushes); `discard` throws it away
+uv run python -m app.sync install-schedule   # daily check at 09:00 on this Mac (macOS launchd); `uninstall-schedule` removes it
 ```
 
 **Automatic updates.** `update` (or `propose`, which stops before merging) prepares the change on git branches: a page whose *whole* change is a version-like number that moved in place (an anchored fact, say `1.10.6` to `1.10.7`) is applied to the guides and everything built from them (FAQ, requirements, step texts, evals), then the tests, template lint, audit and key facts must pass before it is merged and the page counts as reviewed. If a check fails, the guides stay as they were, the pages stay flagged and the attempt is kept on its own branch. Names, prose, steps and any page with other changes are left to a person (with an optional AI draft). It never pushes: run it from a scheduled job on a clean checkout, then deploy. Tried end to end on a simulated bump of all 11 pages that state the SDK version: 15 files updated, all checks passed, 18 seconds.

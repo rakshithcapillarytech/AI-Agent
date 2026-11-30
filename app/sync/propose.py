@@ -22,6 +22,7 @@ from app.sync.gate import GateResult, passed, run_gate
 from app.sync.impact import store_for
 from app.sync.models import load_config
 from app.sync.report import write_report
+from app.sync.rewrite import Asker, apply_rewrites, plan_rewrites, record_applied
 from app.sync.service import run_and_report
 
 
@@ -35,6 +36,7 @@ class Proposal:
     detail: str = ""
     branch: str | None = None
     applied: list[dict] = field(default_factory=list)
+    text_applied: list[dict] = field(default_factory=list)
     needs_person: dict[str, str] = field(default_factory=dict)
     edits: list[FileEdit] = field(default_factory=list)
     gate: list[GateResult] = field(default_factory=list)
@@ -66,6 +68,7 @@ def propose(
     gate_fn: Callable[[Path], list[GateResult]] = run_gate,
     fetcher: Fetcher | None = None,
     drafter: Callable[[Path], Path | None] | None = None,
+    asker: Asker | None = None,
     now: datetime | None = None,
 ) -> Proposal:
     if not (repo_root / ".git").exists():
@@ -98,6 +101,7 @@ def propose(
         plan = plan_changes(kb_dir, config, store, manifest)
         _commit(repo_root, "Docs sync: update the snapshot of Capillary's online docs")
         target = branch
+        merged_branches = [branch]
         proposal.needs_person = dict(plan.needs_person)
 
         if plan.eligible:
@@ -117,12 +121,16 @@ def propose(
             if passed(proposal.gate):
                 _commit(repo_root, f"Docs sync: update values in the guides ({summary})")
                 target = values_branch
+                merged_branches.append(values_branch)
             else:
                 _commit(repo_root, f"Docs sync: attempted value update, the checks failed ({summary})")
                 _git(repo_root, "checkout", "-q", branch)  # the attempt stays on its own branch for a person
                 proposal.detail = "the checks failed on the value update; it is kept on branch " + values_branch
                 proposal.applied = []
                 proposal.needs_person.update({c.slug: "value update failed the checks" for c in plan.eligible})
+
+        if asker and config.auto_update.text_changes and proposal.needs_person:
+            target = _text_stage(repo_root, kb_dir, config, store, proposal, branch, target, merged_branches, asker, gate_fn)
 
         _git(repo_root, "checkout", "-q", target)
         if drafter and proposal.needs_person:
@@ -136,11 +144,45 @@ def propose(
         _git(repo_root, "checkout", "-q", original)
         if merge:
             _git(repo_root, "merge", "-q", "--ff-only", target)
-            _git(repo_root, "branch", "-q", "-D", branch, check=False)
-            if target != branch:  # the value branch is merged; a failed attempt's branch is kept for a person
-                _git(repo_root, "branch", "-q", "-D", target, check=False)
+            for merged in merged_branches:  # a failed attempt's branch is not in this list: it is kept for a person
+                _git(repo_root, "branch", "-q", "-D", merged, check=False)
             proposal.branch = None
         return proposal
     except Exception:
         _git(repo_root, "checkout", "-q", "-f", original, check=False)
         raise
+
+
+def _text_stage(repo_root, kb_dir, config, store, proposal, branch, base, merged_branches, asker, gate_fn) -> str:
+    """Pages whose change is more than a value: a model proposes edits, code checks them, the usual checks run.
+    Returns the branch to continue from (the new one when the checks passed, otherwise the one we started on)."""
+    text_branch = f"{branch}-text"
+    _git(repo_root, "checkout", "-q", "-b", text_branch)
+    plan = plan_rewrites(config, kb_dir, store, sorted(proposal.needs_person), asker)
+    proposal.needs_person.update(plan.needs_person)
+    if not plan.accepted:
+        _git(repo_root, "checkout", "-q", base)
+        _git(repo_root, "branch", "-q", "-D", text_branch, check=False)
+        return base
+    apply_rewrites(kb_dir, plan)
+    manifest = store.load()
+    store.accept(manifest, [p.slug for p in plan.accepted])
+    store.save(manifest)
+    record_applied(store, plan)
+    write_report(kb_dir)
+    results = gate_fn(repo_root)
+    proposal.gate = [*proposal.gate, *results]
+    summary = ", ".join(p.slug for p in plan.accepted)
+    summaries = [{"slug": p.slug, "files": sorted({e.file for e in p.edits}), "no_impact": p.no_impact} for p in plan.accepted]
+    if passed(results):
+        _commit(repo_root, f"Docs sync: update the guides for changed steps and wording ({summary})")
+        proposal.text_applied = summaries
+        for p in plan.accepted:
+            proposal.needs_person.pop(p.slug, None)
+        merged_branches.append(text_branch)
+        return text_branch
+    _commit(repo_root, f"Docs sync: attempted text update, the checks failed ({summary})")
+    _git(repo_root, "checkout", "-q", base)  # the attempt stays on its own branch for a person
+    proposal.detail = (proposal.detail + "; " if proposal.detail else "") + f"the checks failed on the text update; it is kept on branch {text_branch}"
+    proposal.needs_person.update({p.slug: "the model's edits failed the checks" for p in plan.accepted})
+    return base

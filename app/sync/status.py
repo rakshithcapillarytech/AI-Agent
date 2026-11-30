@@ -74,6 +74,25 @@ def sync_status(kb_dir: Path) -> dict:
         return {"synced": False, "reason": f"{type(error).__name__}: {error}"}
 
 
+def _auto_applied_notice(store, guide_files: list[str]) -> list[str]:
+    """Say so when steps in these guides were rewritten automatically from the online docs and nobody has confirmed them yet."""
+    from app.sync.rewrite import unconfirmed
+
+    mine = [e for e in unconfirmed(store) if not e["files"] or set(e["files"]) & set(guide_files)]
+    mine = [e for e in mine if e["files"]]
+    if not mine:
+        return []
+    when = max(e["applied_at"] for e in mine)[:10]
+    pages = ", ".join(f"`{s}`" for s in sorted({e["slug"] for e in mine}))
+    return [
+        (
+            f"> ℹ️ Some steps in this guide were updated automatically from Capillary's online docs on {when} ({pages}) "
+            "and have not yet been read by a Capillary person. If a step doesn't work as written, "
+            "check the online page or ask your Capillary contact."
+        )
+    ]
+
+
 def source_notice(kb_dir: Path, guide_files: list[str]) -> list[str]:
     """Lines for the top of a client's guide: when the guides were last checked against Capillary's online docs, and a
     warning if a page they are built from has changed since a person reviewed it. Empty when there is no snapshot."""
@@ -86,8 +105,10 @@ def source_notice(kb_dir: Path, guide_files: list[str]) -> list[str]:
         checked = last_checked(store, manifest)
         if not manifest.pages or not checked:
             return []
+        auto = _auto_applied_notice(store, guide_files)
         stale = sorted({s for g in guide_files for s in pages_by_guide(config, manifest, g)})
         lines = [f"Checked against Capillary's online developer docs on {checked.date().isoformat()}."]
+        lines += auto
         if stale:
             names = ", ".join(f"`{s}`" for s in stale)
             lines.append(

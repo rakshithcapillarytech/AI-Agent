@@ -8,12 +8,24 @@
     uv run python -m app.sync accept SLUG...   mark some pages as reviewed
     uv run python -m app.sync draft            AI-drafted suggestions for the changed pages (needs an API key)
     uv run python -m app.sync propose          fetch, then prepare the update on git branches (nothing reaches your branch)
-    uv run python -m app.sync update           propose, and merge it when the checks pass: values update by themselves,
-                                               other changes stay flagged for a person
+    uv run python -m app.sync update           propose, and merge it when the checks pass: new versions AND changed steps or
+                                               wording update the guides by themselves (a model proposes exact edits, code
+                                               checks them against the page, then the tests and key facts must pass)
+    uv run python -m app.sync watch            what a daily schedule runs: check the docs; if something changed, prepare an update on
+                                               a branch with Claude (your own sign-in) for you to review. Never merges or pushes.
+    uv run python -m app.sync review           show the update that is waiting for you
+    uv run python -m app.sync adopt            merge the reviewed update into your branch (fast-forward only)
+    uv run python -m app.sync discard          throw the waiting update away
+    uv run python -m app.sync install-schedule set up the daily macOS job (launchd); uninstall-schedule removes it
+    uv run python -m app.sync confirm          a person has read the automatic text updates: clients' guides stop saying so
 """
 
 import argparse
+import json
+import os
+import subprocess
 import sys
+from pathlib import Path
 
 from app.config import get_settings
 from app.sync.anchors import check_anchors, failing
@@ -29,16 +41,28 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run")
     run.add_argument("--fail-on-changes", action="store_true", help="exit 1 if pages changed or a key fact fails")
-    sub.add_parser("status")
+    status_cmd = sub.add_parser("status")
+    status_cmd.add_argument("--json", action="store_true", help="print the full status as JSON")
+    sub.add_parser("watch")
+    sub.add_parser("review")
+    adopt_cmd = sub.add_parser("adopt")
+    adopt_cmd.add_argument("--force", action="store_true", help="merge even though the checks did not pass")
+    sub.add_parser("discard")
+    schedule = sub.add_parser("install-schedule")
+    schedule.add_argument("--hour", type=int, default=9)
+    schedule.add_argument("--minute", type=int, default=0)
+    sub.add_parser("uninstall-schedule")
     sub.add_parser("check")
     sub.add_parser("report")
     accept = sub.add_parser("accept")
     accept.add_argument("slugs", nargs="*")
     accept.add_argument("--all", action="store_true")
     sub.add_parser("draft")
+    sub.add_parser("confirm")
     for name in ("propose", "update"):
         p = sub.add_parser(name)
         p.add_argument("--no-fetch", action="store_true", help="use the snapshot as it is")
+        p.add_argument("--no-text", action="store_true", help="only update values; leave changed steps and wording to a person")
         p.add_argument("--draft", action="store_true", help="also write AI-drafted suggestions for changes a person must handle")
     args = parser.parse_args(argv)
 
@@ -64,6 +88,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "status":
         status = sync_status(kb)
+        if args.json:
+            print(json.dumps(status, default=str))
+            return 0 if status["synced"] else 1
         if not status["synced"]:
             print(status.get("reason", "not synced"))
             return 1
@@ -102,18 +129,28 @@ def main(argv: list[str] | None = None) -> int:
 
         drafter = None
         if args.draft:
-            from app.llm import helper_model
             from app.sync.draft import draft_proposals
+            from app.sync.rewrite import as_model, default_asker
 
-            drafter = lambda kb_dir: draft_proposals(kb_dir, helper_model())
+            drafter = lambda kb_dir: draft_proposals(kb_dir, as_model(default_asker()))
+        asker = None
+        if not args.no_text and config.auto_update.text_changes:
+            try:
+                from app.sync.rewrite import default_asker
+
+                asker = default_asker()  # always Claude (API key or the `claude` command); never the portal's Gemini
+            except Exception as error:  # noqa: BLE001  # no API key: values still update, text changes wait for a person
+                print(f"text changes will wait for a person: Claude is not available ({error}). Set ANTHROPIC_API_KEY or install the `claude` command.")
         try:
-            result = propose(kb.parent, kb, fetch=not args.no_fetch, merge=args.command == "update", drafter=drafter)
+            result = propose(kb.parent, kb, fetch=not args.no_fetch, merge=args.command == "update", drafter=drafter, asker=asker)
         except ProposalError as error:
             print(f"couldn't prepare the update: {error}")
             return 3
         print(f"{result.status}: {result.detail}".rstrip(": "))
         for item in result.applied:
             print(f"  updated {item['slug']}: {', '.join(item['values'])}")
+        for item in result.text_applied:
+            print(f"  rewrote for {item['slug']}: {', '.join(item['files']) or 'no file needed a change'}")
         for edit in result.edits:
             print(f"  edited {edit.path} ({edit.replacements})")
         for check in result.gate:
@@ -124,14 +161,63 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  branch: {result.branch}")
         return 0 if result.status in ("nothing", "merged", "ready") else 1
 
-    if args.command == "draft":
-        from app.llm import helper_model
-        from app.sync.draft import draft_proposals
+    if args.command in ("watch", "review", "adopt", "discard", "install-schedule", "uninstall-schedule"):
+        return _watch_command(args, kb.parent)
 
-        path = draft_proposals(kb, helper_model())
+    if args.command == "confirm":
+        from app.sync.rewrite import confirm_applied
+
+        print(f"confirmed {confirm_applied(store)} automatic text updates")
+        return 0
+
+    if args.command == "draft":
+        from app.sync.draft import draft_proposals
+        from app.sync.rewrite import as_model, default_asker
+
+        path = draft_proposals(kb, as_model(default_asker()))
         print(path or "nothing changed, no draft written")
         return 0
     return 1
+
+
+def _watch_command(args, repo: Path) -> int:
+    from app.sync import watch as w
+
+    try:
+        if args.command == "watch":
+            result = w.watch(repo)
+            print(f"{result.status}: {result.detail}".rstrip(": ").splitlines()[0])
+            if result.branch:
+                print(f"  branch: {result.branch}\n  summary: {result.summary or '-'}")
+            for check in result.checks:
+                print(f"  check {'ok' if check['ok'] else 'FAILED'}: {check['name']}")
+            for slug in result.flagged:
+                print(f"  needs a person: {slug}")
+            return 0 if result.status in ("no-change", "ready", "partial", "waiting", "running") else 1
+        if args.command == "review":
+            print(w.review())
+        elif args.command == "adopt":
+            print(w.adopt(repo, force=args.force))
+        elif args.command == "discard":
+            print(w.discard(repo))
+        elif args.command == "install-schedule":
+            path = w.plist_path()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            w.watch_home().mkdir(parents=True, exist_ok=True)
+            path.write_text(w.plist(repo, args.hour, args.minute), encoding="utf-8")
+            subprocess.run(["launchctl", "bootout", f"gui/{os.getuid()}", str(path)], capture_output=True, check=False)
+            done = subprocess.run(["launchctl", "bootstrap", f"gui/{os.getuid()}", str(path)], capture_output=True, text=True, check=False)
+            print(f"daily check at {args.hour:02d}:{args.minute:02d}" if not done.returncode else f"couldn't load the job: {done.stderr.strip()}")
+            return done.returncode
+        else:
+            path = w.plist_path()
+            subprocess.run(["launchctl", "bootout", f"gui/{os.getuid()}", str(path)], capture_output=True, check=False)
+            path.unlink(missing_ok=True)
+            print("daily check removed")
+    except w.WatchError as error:
+        print(f"{error}")
+        return 3
+    return 0
 
 
 if __name__ == "__main__":

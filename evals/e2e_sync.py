@@ -430,7 +430,74 @@ def s0_live_site(work: Path, server: DocsServer, quick: bool) -> Scenario:
     return s
 
 
-SCENARIOS = [s1_full_bump_through_the_cli, s2_partial_bump, s3_mixed_change_blocks_the_update, s4_prose_change, s5_renamed_package, s6_pages_added_and_removed, s7_outages_and_rate_limits, s8_guards, s9_the_running_api]
+def s10_a_changed_default_with_a_real_model(work: Path, server: DocsServer, quick: bool) -> Scenario:
+    s = Scenario("10. A default changes online; a real model proposes the guide edits (uses Claude: API key or the `claude` command)")
+    clone = make_clone(work, "s10", server)
+    try:
+        from app.sync.rewrite import default_asker
+
+        ask = default_asker()
+    except Exception as error:  # noqa: BLE001
+        s.check("Claude is available", False, f"{type(error).__name__}: {error}")
+        return s
+    old_line = "By default, SDK shows multiple notifications i.e. `isMultipleNotificationInDrawerEnabled` is true. If you want the app to show a single notification, set `isMultipleNotificationInDrawerEnabled` as false."
+    new_line = "By default, SDK shows a single notification i.e. `isMultipleNotificationInDrawerEnabled` is false. If you want the app to show multiple notifications, set `isMultipleNotificationInDrawerEnabled` as true."
+    server.edit("push-notification", lambda t: t.replace(old_line, new_line, 1))
+    guide = clone / "knowledge_base/android/firebase.md"
+    result = propose(clone, clone / "knowledge_base", merge=True, gate_fn=gate_for(quick), asker=ask)
+    text = guide.read_text(encoding="utf-8")
+    if result.text_applied:
+        s.check("the guide now says the default is false", "Default `false`" in text or "default is `false`" in text.lower(), "")
+        s.check("no line still claims the old default", "Default `true` (multiple" not in text and "Set it to `true` (default)" not in text)
+        s.check("the page counts as reviewed", not any(c["slug"] == "push-notification" for c in kb_status(clone)["changed"]))
+        s.check("the Android kit says it was updated automatically", "updated automatically" in kit(clone))
+    else:
+        s.check("if it could not be done safely, the page is flagged and the guide untouched", "push-notification" in result.needs_person and "Default `true` (multiple" in text, str(result.needs_person))
+    print(f"     (real model) status={result.status}; applied={result.text_applied}; needs_person={result.needs_person}", flush=True)
+    for g in result.gate:
+        if not g.ok:
+            print(f"     (gate failed) {g.name}: {g.detail}", flush=True)
+    return s
+
+
+def s11_the_watcher_prepares_a_reviewable_update(work: Path, server: DocsServer, quick: bool) -> Scenario:
+    s = Scenario("11. The daily watcher: a step changes online; a real Claude session prepares a branch; nothing goes live until adopted")
+    from app.sync import watch as w
+
+    clone = make_clone(work, "s11", server)
+    home = work / "watch-home"
+    old_line = "By default, SDK shows multiple notifications i.e. `isMultipleNotificationInDrawerEnabled` is true. If you want the app to show a single notification, set `isMultipleNotificationInDrawerEnabled` as false."
+    new_line = "By default, SDK shows a single notification i.e. `isMultipleNotificationInDrawerEnabled` is false. If you want the app to show multiple notifications, set `isMultipleNotificationInDrawerEnabled` as true."
+    server.edit("push-notification", lambda t: t.replace(old_line, new_line, 1))
+    bump(server, version_pages(server))  # the version moves everywhere it appears, as a real release would
+    notes: list[tuple[str, str]] = []
+    before = git(clone, "rev-parse", "HEAD").strip()
+    result = w.watch(clone, home=home, notify=lambda t, m: notes.append((t, m)), gate_fn=gate_for(quick))
+    print(f"     (watcher) status={result.status}; flagged={result.flagged}; checks={[(c['name'], c['ok']) for c in result.checks]}", flush=True)
+    for c in result.checks:
+        if not c["ok"]:
+            print(f"     (check failed) {c['name']}: {c['detail'][-600:]}", flush=True)
+    print(f"     (claude's report) {result.detail[:900]}", flush=True)
+    s.check("a branch was prepared and a summary written", bool(result.branch) and bool(result.summary) and Path(result.summary).is_file(), result.status + " " + result.detail[:200])
+    s.check("your branch and working tree are untouched", git(clone, "rev-parse", "HEAD").strip() == before and not git(clone, "status", "--porcelain").strip())
+    s.check("a notification was sent", bool(notes), str(notes))
+    s.check("the value change reached the branch", result.branch is not None and "1.10.7" in git(clone, "show", f"{result.branch}:knowledge_base/android/direct.md"))
+    s.check("the live guide still has the old value until adopted", "1.10.7" not in (clone / "knowledge_base/android/direct.md").read_text())
+    if result.status in ("ready", "partial") and result.branch:
+        text = git(clone, "show", f"{result.branch}:knowledge_base/android/firebase.md")
+        rows = [line for line in text.splitlines() if "isMultipleNotificationInDrawerEnabled" in line and ("default" in line.lower() or "single" in line.lower())]
+        print("     (guide lines about the flag) " + " || ".join(r.strip()[:200] for r in rows), flush=True)
+        s.check("the branch guide no longer claims the old default", bool(rows) and not any(re.search(r"default\W+(?:is\W+)?`?true", r, re.IGNORECASE) for r in rows) and "Set it to `true` (default)" not in text)
+        s.check("the branch guide says the new default is false", any(re.search(r"default\w*\W+(?:is\W+|to\W+)?`?false", r, re.IGNORECASE) for r in rows))
+        s.check("the checks passed on the branch", all(c["ok"] for c in result.checks))
+        message = w.adopt(clone, home)
+        s.check("adopting merges it without pushing", "not pushed" in message and "1.10.7" in (clone / "knowledge_base/android/direct.md").read_text())
+    else:
+        s.check("the update is ready or partial (needs-you is a failure here)", False, result.status)
+    return s
+
+
+SCENARIOS = [s1_full_bump_through_the_cli, s2_partial_bump, s3_mixed_change_blocks_the_update, s4_prose_change, s5_renamed_package, s6_pages_added_and_removed, s7_outages_and_rate_limits, s8_guards, s9_the_running_api, s10_a_changed_default_with_a_real_model, s11_the_watcher_prepares_a_reviewable_update]
 
 
 def main() -> int:

@@ -327,3 +327,219 @@ def test_the_real_checks_run_the_four_gates(monkeypatch, tmp_path):
 def test_the_default_config_knows_what_may_be_edited():
     cfg = SyncConfig.model_validate({"source": "s", "base_url": "u", "root_title": "r"})
     assert "knowledge_base/anchors.yaml" in cfg.auto_update.exclude and cfg.auto_update.min_value_length == 3
+
+
+# ── changed steps and wording: a model proposes edits, code checks them ───────────────────────────
+
+import json
+
+from app.sync.rewrite import TextEdit, check_edits, confirm_applied, parse_reply, unconfirmed
+from app.sync.status import source_notice
+
+NEW_LINE = "Run the new `hydra init` command first."
+GOOD = {"file": "web/direct.md", "old": "Web 1.0.0", "new": "Web 2.0.0\nRun `hydra init` first.", "evidence": NEW_LINE}
+
+
+def model_says(**by_slug):
+    """A stand-in model: answers each page's prompt with the JSON given for its slug."""
+
+    def ask(prompt: str) -> str:
+        slug = next(s for s in by_slug if f"({s})" in prompt)
+        return "```json\n" + json.dumps(by_slug[slug]) + "\n```"
+
+    return ask
+
+
+def prose_change(site: Site) -> None:
+    all_bumped(site)
+    site.pages["web-start"] = page(f"**SDK version:** `2.0.0`\n{NEW_LINE}", "2026-12-01")
+
+
+def test_the_edit_checks_reject_what_the_page_does_not_support():
+    files = {"web/direct.md": "Web 1.0.0\nWeb 1.0.0 again\nOne step.\n", "faq.yaml": "x"}
+    page_text = page(f"Version `2.0.0`. {NEW_LINE}")
+    edit = lambda **kw: TextEdit(**{**GOOD, "old": "One step.", **kw})
+    assert check_edits([edit()], files, page_text, 12) == ""
+    assert "exactly once" in check_edits([edit(old="Web 1.0.0")], files, page_text, 12)  # appears twice
+    assert "exactly once" in check_edits([edit(old="not in the file")], files, page_text, 12)
+    assert "not on the online page" in check_edits([edit(evidence="Something the page never said.")], files, page_text, 12)
+    assert "not on the online page" in check_edits([edit(evidence="")], files, page_text, 12)
+    assert "2.5.9" in check_edits([edit(new="Use 2.5.9 now.")], files, page_text, 12)  # an invented version
+    assert "hydra reset" in check_edits([edit(new="Run `hydra reset`.")], files, page_text, 12)  # an invented command
+    assert "doesn't feed" in check_edits([edit(file="android/direct.md")], files, page_text, 12)
+    assert "unchanged" in check_edits([edit(new="One step.")], files, page_text, 12)
+    assert "too many" in check_edits([edit(), edit()], files, page_text, 1)
+    assert "too large" in check_edits([edit(new="x" * 3000)], files, page_text, 12)
+
+
+def test_the_models_reply_must_be_the_agreed_json():
+    edits, no_impact, needs = parse_reply("Here you go:\n```json\n" + json.dumps({"edits": [GOOD], "no_impact": False}) + "\n```")
+    assert edits[0].file == "web/direct.md" and not no_impact and needs == ""
+    assert parse_reply('{"edits": [], "no_impact": true}')[1] is True
+    with pytest.raises(ValueError):
+        parse_reply("I think you should update the guide.")
+    with pytest.raises(ValueError):
+        parse_reply('{"edits": [{"file": "a"}]}')
+
+
+def test_changed_steps_update_the_guide_by_themselves_when_the_checks_pass(repo_with_baseline):
+    repo, kb, site = repo_with_baseline
+    prose_change(site)
+    ask = model_says(**{"web-start": {"edits": [GOOD]}})
+    result = propose(repo, kb, merge=True, gate_fn=ok_gate, fetcher=site, asker=ask)
+    assert result.status == "merged" and result.needs_person == {}
+    assert [t["slug"] for t in result.text_applied] == ["web-start"]
+    guide = (kb / "web" / "direct.md").read_text()
+    assert "Web 2.0.0\nRun `hydra init` first." in guide
+    assert sync_status(kb)["changed"] == [] and "docs-sync" not in git(repo, "branch")
+    assert "changed steps and wording" in git(repo, "log", "--format=%s")
+    # clients are told it was automatic until a person confirms it
+    store = store_for(load_config(kb), kb)
+    assert [e["slug"] for e in unconfirmed(store)] == ["web-start"]
+    assert any("updated automatically" in line for line in source_notice(kb, ["web/direct.md"]))
+    assert not any("updated automatically" in line for line in source_notice(kb, ["android/direct.md"]))
+    assert confirm_applied(store) == 1 and not any("updated automatically" in line for line in source_notice(kb, ["web/direct.md"]))
+
+
+def test_an_edit_with_an_invented_value_leaves_the_page_for_a_person(repo_with_baseline):
+    repo, kb, site = repo_with_baseline
+    prose_change(site)
+    bad = {**GOOD, "new": "Web 2.0.0 and run `hydra reset` first."}
+    result = propose(repo, kb, merge=True, gate_fn=ok_gate, fetcher=site, asker=model_says(**{"web-start": {"edits": [bad]}}))
+    assert "hydra reset" in result.needs_person["web-start"] and result.text_applied == []
+    assert "Web 1.0.0" in (kb / "web" / "direct.md").read_text()
+    assert [c["slug"] for c in sync_status(kb)["changed"]] == ["web-start"]
+    assert "docs-sync" not in git(repo, "branch")  # nothing was accepted, so no attempt branch is left
+
+
+def test_text_edits_that_fail_the_checks_are_kept_on_a_branch_and_not_merged(repo_with_baseline):
+    repo, kb, site = repo_with_baseline
+    prose_change(site)
+    gates = iter([[GateResult("tests", True, "")], [GateResult("tests", False, "1 failed")]])  # values pass, text fails
+    result = propose(repo, kb, merge=True, gate_fn=lambda root: next(gates), fetcher=site, asker=model_says(**{"web-start": {"edits": [GOOD]}}))
+    assert result.status == "merged" and result.text_applied == [] and "failed the checks" in result.needs_person["web-start"]
+    assert "Web 1.0.0" in (kb / "web" / "direct.md").read_text()
+    assert "sdk_version: 2.0.0" in (kb / "android" / "direct.md").read_text()  # the value update still went through
+    assert any(b.strip().endswith("-text") for b in git(repo, "branch").splitlines())
+    assert "Web 2.0.0" in git(repo, "show", next(b.strip() for b in git(repo, "branch").splitlines() if b.strip().endswith("-text")) + ":kb/web/direct.md")
+    assert unconfirmed(store_for(load_config(kb), kb)) == []  # nothing is claimed for a change that was not applied
+
+
+def test_a_change_the_model_says_does_not_matter_is_accepted_and_recorded(repo_with_baseline):
+    repo, kb, site = repo_with_baseline
+    all_bumped(site)
+    site.pages["web-start"] = page("**SDK version:** `1.0.0`\nWe fixed a typo.", "2026-12-01")
+    result = propose(repo, kb, merge=True, gate_fn=ok_gate, fetcher=site, asker=model_says(**{"web-start": {"edits": [], "no_impact": True}}))
+    assert result.needs_person == {} and sync_status(kb)["changed"] == []
+    assert unconfirmed(store_for(load_config(kb), kb))[0]["no_impact"] is True
+    assert "Web 1.0.0" in (kb / "web" / "direct.md").read_text()
+
+
+def test_when_the_model_is_unavailable_or_unsure_the_page_waits_for_a_person(repo_with_baseline):
+    repo, kb, site = repo_with_baseline
+    prose_change(site)
+
+    def down(prompt):
+        raise ConnectionError("no network")
+
+    assert "could not be reached" in propose(repo, kb, merge=True, gate_fn=ok_gate, fetcher=site, asker=down).needs_person["web-start"]
+    # the snapshot commit is already merged, so start a fresh page change to try the "unsure" answers
+    site.pages["web-start"] = page(f"**SDK version:** `2.0.0`\n{NEW_LINE}\nMore.", "2026-12-02")
+    unsure = propose(repo, kb, merge=True, gate_fn=ok_gate, fetcher=site, asker=model_says(**{"web-start": {"edits": [], "needs_person": "contradicts the internal runbook"}}))
+    assert "runbook" in unsure.needs_person["web-start"]
+    site.pages["web-start"] = page(f"**SDK version:** `2.0.0`\n{NEW_LINE}\nEven more.", "2026-12-03")
+    nothing = propose(repo, kb, merge=True, gate_fn=ok_gate, fetcher=site, asker=model_says(**{"web-start": {"edits": []}}))
+    assert "did not say" in nothing.needs_person["web-start"]
+    assert "Web 1.0.0" in (kb / "web" / "direct.md").read_text()
+
+
+def test_a_rejected_answer_is_sent_back_to_the_model_once_and_then_accepted(repo_with_baseline):
+    repo, kb, site = repo_with_baseline
+    prose_change(site)
+    prompts = []
+    answers = iter([{"edits": [{**GOOD, "old": "Web one point oh"}]}, {"edits": [GOOD]}])  # first a paraphrased "old", then right
+
+    def ask(prompt):
+        prompts.append(prompt)
+        return json.dumps(next(answers))
+
+    result = propose(repo, kb, merge=True, gate_fn=ok_gate, fetcher=site, asker=ask)
+    assert result.text_applied and len(prompts) == 2 and "previous answer was rejected" in prompts[1] and "exactly once" in prompts[1]
+    # a model that keeps getting it wrong is given up on after the retries
+    site.pages["web-start"] = page(f"**SDK version:** `2.0.0`\n{NEW_LINE}\nAgain.", "2026-12-02")
+    always_bad = lambda prompt: json.dumps({"edits": [{**GOOD, "old": "never in the file"}]})
+    assert "exactly once" in propose(repo, kb, merge=True, gate_fn=ok_gate, fetcher=site, asker=always_bad).needs_person["web-start"]
+
+
+def test_a_model_cannot_wave_through_a_real_change_as_irrelevant(repo_with_baseline):
+    repo, kb, site = repo_with_baseline
+    all_bumped(site)
+    site.pages["web-start"] = page("**SDK version:** `1.0.0`\nBy default the SDK shows a single notification; set it to `true` for several.", "2026-12-01")
+    say_nothing_matters = model_says(**{"web-start": {"edits": [], "no_impact": True}})
+    result = propose(repo, kb, merge=True, gate_fn=ok_gate, fetcher=site, asker=say_nothing_matters)
+    assert "more than a few plain words" in result.needs_person["web-start"] and result.text_applied == []
+    assert [c["slug"] for c in sync_status(kb)["changed"]] == ["web-start"]  # still flagged for a person
+
+
+def test_only_tiny_plain_word_changes_count_as_trivial():
+    from app.sync.rewrite import trivial_change
+
+    assert trivial_change(page("Use the SDK to start."), page("Use the SDK to begin."))
+    assert not trivial_change(page("The default is on."), page("The default is off now, switch it back on first."))
+    assert not trivial_change(page("Use `a`."), page("Use `b`."))  # code names and values are never trivial
+    assert not trivial_change(page("Needs 8 GB."), page("Needs 16 GB."))
+    assert not trivial_change(None, page("x"))
+
+
+def test_the_model_asker_waits_for_a_busy_model_then_falls_back():
+    from app.sync.rewrite import model_asker
+
+    class Reply:
+        def __init__(self, content):
+            self.content = content
+
+    class Busy:
+        calls = 0
+
+        def invoke(self, prompt):
+            Busy.calls += 1
+            raise RuntimeError("503 high demand")
+
+    class Fine:
+        def invoke(self, prompt):
+            return Reply([{"type": "text", "text": "ok"}])
+
+    pauses = []
+    assert model_asker([Busy(), Fine()], attempts=2, pause=5, sleep=pauses.append)("hi") == "ok"
+    assert Busy.calls == 2 and pauses == [5]
+    with pytest.raises(RuntimeError):
+        model_asker([Busy()], attempts=1, sleep=pauses.append)("hi")
+
+
+def test_guides_are_rewritten_by_claude_never_the_portals_gemini(monkeypatch):
+    from app.sync import rewrite
+
+    calls = []
+
+    class Done:
+        returncode, stdout, stderr = 0, "the answer", ""
+
+    monkeypatch.setattr(rewrite.shutil, "which", lambda name: "/bin/claude")
+    monkeypatch.setattr(rewrite.subprocess, "run", lambda cmd, **kw: calls.append((cmd, kw)) or Done())
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("DOCS_SYNC_MODEL", "claude-sonnet-5-5")
+    assert rewrite.default_asker()("hello") == "the answer"
+    cmd, kw = calls[0]
+    assert cmd[:2] == ["/bin/claude", "-p"] and cmd[cmd.index("--tools") + 1] == "" and "claude-sonnet-5-5" in cmd and kw["input"] == "hello"
+    assert rewrite.as_model(lambda p: p.upper()).invoke("x").content == "X"
+    Done.returncode = 1
+    with pytest.raises(RuntimeError):
+        rewrite.default_asker()("hello")
+    monkeypatch.setattr(rewrite.shutil, "which", lambda name: None)
+    with pytest.raises(RuntimeError, match="not installed"):
+        rewrite.default_asker()
+    chosen = {}
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    monkeypatch.setattr(rewrite, "claude_api_asker", lambda model: chosen.setdefault("m", model) or (lambda p: ""))
+    rewrite.default_asker()
+    assert chosen["m"] == "claude-sonnet-5-5"
