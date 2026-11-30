@@ -1,7 +1,7 @@
 {
  "source": "capillary-docs",
  "base_url": "https://docs.capillarytech.com",
- "synced_at": "2026-11-26T09:54:20.848975Z",
+ "synced_at": "2026-11-30T06:59:42.256008Z",
  "pages": {
   "android-sdk": {
    "slug": "android-sdk",
@@ -765,10 +765,10 @@
    "title": "Getting Started",
    "parent": "web-sdk",
    "found_via": "index",
-   "updated_at": "2026-11-17T10:32:06.000Z",
-   "sha256": "00456cecbd0a7cf9948471622e7072352d02d34ac2fde42526f2841bbf866faa",
+   "updated_at": "2026-11-30T04:37:36.000Z",
+   "sha256": "1e3836f8cb58a531f4255a27545d022e9661678592d7098f3e94803a9810e7cb",
    "size": 2922,
-   "fetched_at": "2026-11-26T09:47:00.671775Z",
+   "fetched_at": "2026-11-30T06:59:42.256008Z",
    "reviewed_sha256": "00456cecbd0a7cf9948471622e7072352d02d34ac2fde42526f2841bbf866faa",
    "reviewed_updated_at": "2026-11-17T10:32:06.000Z",
    "removed": false

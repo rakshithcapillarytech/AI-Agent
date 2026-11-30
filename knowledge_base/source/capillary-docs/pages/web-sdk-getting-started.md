@@ -1,5 +1,5 @@
 ---
-updatedAt: 2026-11-17T10:32:06.000Z
+updatedAt: 2026-11-30T04:37:36.000Z
 agentTools:
   projectIndex: https://docs.capillarytech.com/llms.txt
 ---
@@ -23,7 +23,7 @@ The SDK is a singleton initialized once at module load time. It internally queue
 
 **Package:** `cap-hydra-web-sdk`
 
-**SDK version:** `1.10.6`
+**SDK version:** `1.10.7`
 
 **Covers:** Installation, configuration, validation, troubleshooting, and rollback — supports both direct-config bootstrap (default, no Firebase) and Remote Config bootstrap
 
