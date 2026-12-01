@@ -21,6 +21,7 @@ Account values (Account Id, Base URL, SSL key, remote log level, and Org Id / ga
 | Inbox API and Inbox UI | Documented |
 | Visitor (anonymous) flow | APIs and states documented (Gap in Modules › Visitor) |
 | Gamification, Multi-account | Documented |
+| Expo projects (prebuild), without push | Verified once on a demo app (Expo SDK 54); push in Expo is a Gap (Expo projects) |
 ## Requirements
 | Platform | Version |
 |---|---|
@@ -533,6 +534,123 @@ Before showing `GamificationLoyaltyView`:
 ```typescript
 Hydra.setCapToken(token);
 ```
+## Expo projects (prebuild)
+For an app built with Expo, not a plain React Native project. Verified once, on a demo app (UAT): Expo SDK 54 (React Native 0.81.5), Hydra SDK `1.10.6`, without Firebase. On iOS (simulator) Capillary accepted the app, SSL pinning passed, sign-in and events worked and gamification registered the user. On Android the SDK started but Capillary rejected the build with `source not found` because the debug signing key isn't the registered one (see Known Issues).
+
+- **Needs a development build.** The SDK has native code, so it can't run in Expo Go. Use `npx expo prebuild`, then `npx expo run:ios` / `npx expo run:android` (or an EAS development build).
+- **`ios/` and `android/` are generated.** Anything you edit there by hand is lost the next time you run `expo prebuild`. So do steps 4, 8 and 10 in a local Expo config plugin that re-applies them on every prebuild, instead of editing the native files. Step 2 (install), step 3 (`capillary/hydra-config.json`) and steps 11 onward (JavaScript) are the same as in a plain project. Add the plugin to `app.json`: `"plugins": ["./plugins/withHydra"]`, and set `ios.bundleIdentifier` and `android.package` there to the IDs registered at Capillary.
+- **Keep the Capillary values out of git.** The plugin below reads them from a git-ignored `.env` (`HYDRA_ACCOUNT_ID`, `HYDRA_BASE_URL`, `HYDRA_SSL_PUBLIC_KEY`, `HYDRA_ORG_ID`, `HYDRA_GAMIFICATION_KEY`, `HYDRA_GAMIFICATION_REGION`, `HYDRA_GAMIFICATION_BASE_URL`, `HYDRA_REMOTE_LOG_LEVEL`) and writes them into the generated native files. Add `ios/` and `android/` to `.gitignore` too, or the values end up in git.
+- **Stop if an anchor is missing.** The plugin looks for fixed lines in the Expo template. A different Expo SDK can change them, so it throws instead of skipping: fix the anchor, don't remove the check. The anchors below match Expo SDK 54.
+- **Xcode must support your Expo SDK.** A new Expo SDK can need a newer Xcode than the one installed. The demo had to go from Expo SDK 58 back to 54 because Xcode 16.4 couldn't build SDK 58.
+
+`plugins/withHydra.js`, covering steps 4, 8 and 10. If these steps say something different for your SDK version, the steps win:
+
+```js file=plugins/withHydra.js
+const { withDangerousMod } = require('expo/config-plugins');
+const fs = require('fs');
+const path = require('path');
+
+function readEnv() {
+  const file = path.join(__dirname, '..', '.env');
+  if (!fs.existsSync(file)) throw new Error('withHydra: .env not found');
+  const out = {};
+  for (const raw of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const line = raw.trim();
+    const i = line.indexOf('=');
+    if (!line || line.startsWith('#') || i < 1) continue;
+    out[line.slice(0, i).trim()] = line.slice(i + 1).trim().replace(/^["']|["']$/g, '');
+  }
+  const a = {
+    accountId: out.HYDRA_ACCOUNT_ID, baseUrl: out.HYDRA_BASE_URL, sslPublicKey: out.HYDRA_SSL_PUBLIC_KEY,
+    remoteLogLevel: out.HYDRA_REMOTE_LOG_LEVEL, orgId: out.HYDRA_ORG_ID, gamificationKey: out.HYDRA_GAMIFICATION_KEY,
+    gamificationRegion: out.HYDRA_GAMIFICATION_REGION, gamificationBaseUrl: out.HYDRA_GAMIFICATION_BASE_URL,
+  };
+  for (const [k, v] of Object.entries(a)) if (!v) throw new Error(`withHydra: ${k} is missing in .env`);
+  return a;
+}
+
+// Step 4: Podfile (a) the require below the React Native require, (b) hydra_pods below use_native_modules!
+function withHydraPodfile(config) {
+  return withDangerousMod(config, ['ios', (cfg) => {
+    const file = path.join(cfg.modRequest.platformProjectRoot, 'Podfile');
+    const lines = fs.readFileSync(file, 'utf8').split('\n');
+    if (!lines.some((l) => l.includes('HydraPods.rb'))) {
+      const i = lines.findIndex((l) => l.includes('scripts/react_native_pods"'));
+      if (i === -1) throw new Error('withHydra: React Native require not found in Podfile (step 4)');
+      lines.splice(i + 1, 0, ...`require Pod::Executable.execute_command('node', ['-p',
+  'require.resolve(
+    "@capillarytech/react-native-hydra-lib/scripts/HydraPods.rb",
+    {paths: [process.argv[1]]},
+  )', __dir__]).strip`.split('\n'));
+    }
+    if (!lines.some((l) => l.trim() === 'hydra_pods')) {
+      const j = lines.findIndex((l) => /^\s*config = use_native_modules!/.test(l));
+      if (j === -1) throw new Error('withHydra: use_native_modules! not found in Podfile (step 4)');
+      lines.splice(j + 1, 0, `${lines[j].match(/^\s*/)[0]}hydra_pods`);
+    }
+    fs.writeFileSync(file, lines.join('\n'));
+    return cfg;
+  }]);
+}
+
+// Step 8: AppDelegate.swift, initialise after super.application(...)
+function withHydraAppDelegate(config) {
+  return withDangerousMod(config, ['ios', (cfg) => {
+    const file = path.join(cfg.modRequest.platformProjectRoot, cfg.modRequest.projectName, 'AppDelegate.swift');
+    let src = fs.readFileSync(file, 'utf8');
+    if (src.includes('HydraNativeRemoteConfig')) return cfg;
+    const a = readEnv();
+    const importAnchor = 'import ReactAppDependencyProvider';
+    const ret = 'return super.application(application, didFinishLaunchingWithOptions: launchOptions)';
+    if (!src.includes(importAnchor) || !src.includes(ret)) throw new Error('withHydra: AppDelegate.swift anchors not found (step 8)');
+    src = src.replace(importAnchor, `${importAnchor}\nimport react_native_hydra_lib`).replace(ret, `let result = super.application(application, didFinishLaunchingWithOptions: launchOptions)
+
+    let remoteConfig = HydraNativeRemoteConfig(
+        accountId: "${a.accountId}", baseUrl: "${a.baseUrl}", sslPublicKey: "${a.sslPublicKey}",
+        remoteLogLevel: ${a.remoteLogLevel}, orgId: "${a.orgId}", gamificationKey: "${a.gamificationKey}",
+        gamificationRegion: "${a.gamificationRegion}", gamificationBaseUrl: "${a.gamificationBaseUrl}"
+    )
+    Hydra.sharedInstance().initialize(application, didFinishLaunchingWithOptions: launchOptions ?? [:], with: nil, withHydraRemoteConfig: remoteConfig)
+
+    return result`);
+    fs.writeFileSync(file, src);
+    return cfg;
+  }]);
+}
+
+// Step 10: MainApplication.kt, initialise in onCreate() after the Expo lifecycle call
+function withHydraMainApplication(config) {
+  return withDangerousMod(config, ['android', (cfg) => {
+    const pkg = cfg.android && cfg.android.package;
+    if (!pkg) throw new Error('withHydra: android.package is not set in app.json (step 10)');
+    const file = path.join(cfg.modRequest.platformProjectRoot, 'app', 'src', 'main', 'java', ...pkg.split('.'), 'MainApplication.kt');
+    let src = fs.readFileSync(file, 'utf8');
+    if (src.includes('HydraRemoteConfig')) return cfg;
+    const a = readEnv();
+    const importAnchor = 'import expo.modules.ApplicationLifecycleDispatcher';
+    const createAnchor = '    ApplicationLifecycleDispatcher.onApplicationCreate(this)';
+    if (!src.includes(importAnchor) || !src.includes(createAnchor)) throw new Error('withHydra: MainApplication.kt anchors not found (step 10)');
+    src = src.replace(importAnchor, `${importAnchor}\nimport com.hydralib.nativeapis.Hydra\nimport com.hydralib.nativeapis.HydraRemoteConfig`).replace(createAnchor, `${createAnchor}
+
+    val remoteConfig = HydraRemoteConfig.Builder("${a.accountId}", "${a.baseUrl}", "${a.sslPublicKey}", ${a.remoteLogLevel})
+        .orgId("${a.orgId}")
+        .gamificationKey("${a.gamificationKey}")
+        .gamificationRegion("${a.gamificationRegion}")
+        .gamificationBaseUrl("${a.gamificationBaseUrl}")
+        .build()
+    Hydra.initialize(this, remoteConfig = remoteConfig)`);
+    fs.writeFileSync(file, src);
+    return cfg;
+  }]);
+}
+
+module.exports = (config) => withHydraMainApplication(withHydraAppDelegate(withHydraPodfile(config)));
+```
+
+Run `npx expo prebuild --clean` after any change to the plugin or `.env`, then build. If your project path contains spaces, Expo SDK 54's iOS bundle script can fail to run (the template leaves it unquoted); move the project to a path without spaces.
+
+> ⚠️ Gap: only the initialisation steps (4, 8, 10) and the JavaScript steps were tried in Expo. Push in Expo (the notification service extension of step 7, the Firebase files of step 9, `expo-notifications` or the Firebase packages), the Firebase variant of this guide, and a release build through EAS were not tried; don't assume they work the same way. Check with a Capillary engineer whether the Expo set-up is supported, and whether the `1.10.6` code above holds for later SDK versions.
+
 ## Modules
 
 ### Push
