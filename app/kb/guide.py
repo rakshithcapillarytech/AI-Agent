@@ -70,7 +70,88 @@ INSTRUCTIONS = """\
 >    confirming with their Capillary contact.
 > 5. `{{placeholders}}` are values Capillary or the developer supplies (see the table above).
 >    Never invent values for them.
-> 6. Never ask for secrets (GitHub tokens, private keys). They stay on the developer's machine."""
+> 6. Never ask for secrets (GitHub tokens, private keys). They stay on the developer's machine.
+> 7. Before writing any code, have the developer run the check in **Check your Capillary values before you
+>    start** and tell you which lines say FAIL or WARN. Fix every FAIL first. The script reads the values from
+>    a file on their machine and never prints secrets; don't ask them to paste Capillary keys into the chat."""
+
+KEY_CHECK_SCRIPT = "_template/check-hydra-values.sh"
+_MOBILE = {"android", "ios", "react-native", "flutter"}
+
+
+def _required_values(profile: IntegrationProfile) -> list[str]:
+    """The Capillary values this client's setup needs, by the names used in the check script."""
+    platforms = {p.platform for p in profile.platforms}
+    direct_native = any(p.platform in ("android", "ios", "react-native") and p.config_mode == "direct" for p in profile.platforms)
+    modules = set(profile.modules)
+    need = ["ACCOUNT_ID", "BASE_URL"]
+    if platforms & _MOBILE:
+        need.append("SSL_PUBLIC_KEY")
+    if "web" in platforms or direct_native or "visitor" in modules or ("gamification" in modules and "ios" in platforms):
+        need.append("ORG_ID")
+    if "gamification" in modules:
+        need += ["GAMIFICATION_KEY", "GAMIFICATION_REGION"]
+        if platforms & {"flutter", "react-native", "web"}:
+            need.append("GAMIFICATION_BASE_URL")
+    if platforms & {"android", "flutter", "react-native"}:
+        need += ["APPLICATION_ID", "APP_SHA256"] if "android" in platforms else ["APPLICATION_ID"]
+    if platforms & {"ios", "flutter", "react-native"}:
+        need.append("BUNDLE_ID")
+    return need
+
+
+def _key_check_section(profile: IntegrationProfile, kb_dir: Path) -> list[str]:
+    """A script the developer runs on their own machine to test the values Capillary gave them, filled in for this setup."""
+    script_path = kb_dir / KEY_CHECK_SCRIPT
+    if not script_path.is_file():
+        return []
+    hosts, expected = "", ""
+    try:
+        from app.sync.clusters import load_reference
+
+        _, clusters = load_reference(kb_dir)
+        hosts = " ".join(re.sub(r"^https?://|[/:].*$", "", c.base_url) for c in clusters)
+        expected = next((re.sub(r"^https?://|[/:].*$", "", c.base_url) for c in clusters if c.id == profile.region), "")
+    except Exception:  # noqa: BLE001  # without the cluster list the script still checks everything else
+        hosts = expected = ""
+    script = (
+        script_path.read_text(encoding="utf-8")
+        .replace("__REQUIRED__", " ".join(_required_values(profile)))
+        .replace("__EXPECTED_HOST__", expected)
+        .replace("__KNOWN_HOSTS__", hosts)
+    )
+    return [
+        "",
+        "## Check your Capillary values before you start",
+        "",
+        (
+            "A wrong, mistyped or expired Capillary value usually shows up much later, as an SDK that silently does nothing. "
+            "This script tests what can be tested **on your own machine, before you write any code**."
+        ),
+        "",
+        (
+            "1. Save the script below as `check-hydra-values.sh` and fill in the values Capillary gave you between the single quotes (leave a value empty to skip it). "
+            "The values stay in that file on your machine; don't paste keys into chat."
+        ),
+        (
+            "2. Run `bash check-hydra-values.sh` (macOS, Linux, WSL or Git Bash; needs `openssl` and `curl`). On plain Windows, ask your AI "
+            "assistant to write the same checks in PowerShell or Node."
+        ),
+        "3. Fix every line that says `FAIL`. `WARN` needs a look. `INFO` and `SKIP` need nothing.",
+        "",
+        "| Value | What the script can prove |",
+        "|---|---|",
+        "| Base URL | It is one of Capillary's cluster endpoints (and the cluster you chose), it answers over HTTPS, its certificate is trusted by this machine and not expired |",
+        "| SSL public key | It is well-formed **and equals the key your Base URL serves right now** (the check that catches an expired or wrong key) |",
+        "| Org Id, gamification region and URL | Form (Org Id is a number, region is IN, US or ME) and, for the URL, that it answers over HTTPS |",
+        "| Application ID, SHA256, bundle ID | They are well-formed, and match `google-services.json` / `GoogleService-Info.plist` if the script finds them |",
+        "| Account Id, gamification key | **Only that they are filled in and not a placeholder.** Capillary documents no format and no check endpoint, so only starting the SDK (the Verification section) proves them |",
+        "",
+        "```bash",
+        script.rstrip(),
+        "```",
+    ]
+
 
 _FENCE = re.compile(r"^\s*(```|~~~)")
 _HEADING = re.compile(r"^(#{1,5}) ")
@@ -143,6 +224,7 @@ def build_guide(profile: IntegrationProfile, kb_dir: Path, today: date | None = 
         "",
         "> This guide is a draft that Capillary engineers are still reviewing. When something "
         "doesn't work as described, check with your Capillary contact.",
+        *_key_check_section(profile, kb_dir),
     ]
 
     for rel in files_for_profile(profile):
